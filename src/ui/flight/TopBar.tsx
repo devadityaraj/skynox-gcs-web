@@ -2,12 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { createPortal } from 'react-dom'
 import { explainLinkError } from '../state/console'
 import { useReserve } from '../services/batteryReserve'
-import { Bell, Mic, Settings, Search, Plug, Satellite, Radio, Activity, ShieldCheck, ShieldAlert, Timer, Clock, ChevronDown, Cpu, X, Plane, Route, Wrench, ChartLine, SlidersHorizontal, Keyboard, Info, Users, GraduationCap, Moon, Sun, LogOut, Sparkles } from 'lucide-react'
+import { Bell, Mic, Settings, Search, Plug, Satellite, Radio, Activity, ShieldCheck, ShieldAlert, Timer, Clock, ChevronDown, Cpu, X, Plane, Route, Wrench, ChartLine, SlidersHorizontal, Keyboard, Info, Users, GraduationCap, LogOut, Sparkles } from 'lucide-react'
 import { useAuth } from '../auth/authStore'
 import '../auth/auth.css'
 import { useV, useActiveVehicle } from '../hooks/useVehicle'
 import { gcs, useApp } from '../state/app'
-import { toggleTheme, useSettings } from '../state/settings'
+import { useSettings } from '../state/settings'
 import { batteryChip, chipAria, ekfChip, EMPTY_LINK_STATS, gpsChip, isQuiet, linkChip, nextLinkStats, prearmChip, radioChip, type LinkStats, type Tone } from './statusModel'
 import { fmtDuration } from '../../core/units'
 import { registry } from '../../core/mavlink'
@@ -232,30 +232,16 @@ function ConnIndicator() {
   )
 }
 
-/** Light / Night switch next to the settings gear. A toggle button: its name stays "Night theme" and aria-pressed says
- *  whether Night is on (a name that flipped with the state would read "Switch to Light theme, pressed"); the tooltip
- *  says what a click does. */
-function ThemeButton() {
-  const night = useSettings((s) => s.ui.theme === 'night')
-  return (
-    <Button variant="ghost" iconOnly tip={night ? 'Switch to Light theme' : 'Switch to Night theme'} tipPos="bottom" aria-label="Night theme" aria-pressed={night} onClick={toggleTheme}>
-      {night ? <Sun size={18} /> : <Moon size={18} />}
-    </Button>
-  )
-}
-
 /** Settings / global actions menu (the actions the top bar used to show as separate buttons). */
 function AppMenu() {
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLDivElement>(null)
   const a = () => useApp.getState()
   const mod = /Mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl+K'
-  const night = useSettings((s) => s.ui.theme === 'night')
   const userEmail = useAuth((s) => s.user?.email)
   const items: [ReactNode, string, () => void, string?][] = [
     [<Settings size={16} />, 'Settings', () => a().open('settings')],
     [<SlidersHorizontal size={16} />, 'Control Center', () => a().openCC(a().ccTab), 'C'],
-    [night ? <Sun size={16} /> : <Moon size={16} />, night ? 'Switch to Light theme' : 'Switch to Night theme', toggleTheme],
     [<Plug size={16} />, 'Connections', () => a().open('connect')],
     [<Search size={16} />, 'Command palette', () => a().toggle('palette'), mod],
     [<Mic size={16} />, 'Skynox AI', () => a().toggle('ai')],
@@ -353,7 +339,6 @@ export default function TopBar() {
       </nav>
       <div className="grow" />
       <ConnIndicator />
-      <ThemeButton />
       <AppMenu />
     </div>
   )

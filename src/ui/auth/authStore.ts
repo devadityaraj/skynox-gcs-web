@@ -3,16 +3,6 @@ import { create } from 'zustand'
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut as fbSignOut, type User } from 'firebase/auth'
 import { getFirebaseAuth, isFirebaseConfigured } from './firebase'
 
-const welcomeKey = (uid: string) => `skynox_beta_welcomed_${uid}`
-
-function hasSeenWelcome(uid: string): boolean {
-  try { return localStorage.getItem(welcomeKey(uid)) === '1' } catch { return false }
-}
-
-function markWelcomeSeen(uid: string) {
-  try { localStorage.setItem(welcomeKey(uid), '1') } catch { /* ignore */ }
-}
-
 function friendlyAuthError(err: unknown): string {
   const code = (err as { code?: string })?.code ?? ''
   switch (code) {
@@ -51,7 +41,7 @@ interface AuthStore {
 
 let initialized = false
 
-export const useAuth = create<AuthStore>((set, get) => ({
+export const useAuth = create<AuthStore>((set) => ({
   user: null,
   ready: false,
   signingIn: false,
@@ -63,14 +53,11 @@ export const useAuth = create<AuthStore>((set, get) => ({
     try {
       const auth = getFirebaseAuth()
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password)
-      const u = cred.user
-      const isFreshAccount = !!u.metadata.creationTime && u.metadata.creationTime === u.metadata.lastSignInTime
-      const firstInApp = !hasSeenWelcome(u.uid)
       set({
-        user: u,
+        user: cred.user,
         ready: true,
         signingIn: false,
-        showWelcome: isFreshAccount || firstInApp,
+        showWelcome: true,
         error: '',
       })
       return true
@@ -85,11 +72,7 @@ export const useAuth = create<AuthStore>((set, get) => ({
     } catch { /* ignore */ }
     set({ user: null, showWelcome: false, error: '' })
   },
-  dismissWelcome: () => {
-    const u = get().user
-    if (u) markWelcomeSeen(u.uid)
-    set({ showWelcome: false })
-  },
+  dismissWelcome: () => set({ showWelcome: false }),
   replayWelcome: () => set({ showWelcome: true }),
 }))
 
@@ -107,9 +90,9 @@ export function initAuth() {
         useAuth.setState({ user: null, ready: true, showWelcome: false })
         return
       }
-      // Keep welcome state if already showing; otherwise show on first login in this browser
+      // Show the premium beta tester welcome screen on every login / new session
       const current = useAuth.getState()
-      const shouldShow = current.showWelcome || (!current.user && !hasSeenWelcome(u.uid))
+      const shouldShow = current.showWelcome || !current.user
       useAuth.setState({ user: u, ready: true, showWelcome: shouldShow })
     })
   } catch (e) {

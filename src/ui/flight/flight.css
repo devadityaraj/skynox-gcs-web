@@ -1,6 +1,6 @@
 /* shell sizes: the bars, the side columns and everything floating near them (toasts, PTT pill, map tools) derive from these */
 /* on :root (not .stage) because the toasts are portalled to <body> and must clear the modes column and map tools */
-:root { --bar-top-h: 48px; --bar-bottom-h: 118px; --stage-gap: 10px; --side-left-w: 248px; --side-right-w: 200px; --map-tools-w: 40px; }
+:root { --bar-top-h: 48px; --bar-bottom-h: 124px; --stage-gap: 10px; --side-left-w: 248px; --side-right-w: 200px; --map-tools-w: 40px; }
 /* below 1440 px wide (same query as useRail) both side panels become icon rails */
 @media (max-width: 1439px) { :root { --side-left-w: 80px; --side-right-w: 80px; } }
 .app { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; background: var(--bg); }
@@ -161,11 +161,12 @@
 .tb-conn-name { font-size: .92em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .tb-conn-state { font-size: .85em; font-weight: 600; white-space: nowrap; }
 .tb-conn.tone-warn .tb-conn-state { color: var(--warn-text); } .tb-conn.tone-crit .tb-conn-state { color: var(--crit-text); }
-.tb-menu { display: flex; flex-direction: column; }
-.tb-menu button { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text); cursor: pointer; text-align: left; }
-.tb-menu button:hover { background: var(--panel-sunk); }
+.tb-menu { display: flex; flex-direction: column; gap: 2px; }
+.tb-menu button { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--text); cursor: pointer; text-align: left; transition: background var(--t), border-color var(--t), box-shadow var(--t); }
+.tb-menu button:hover { background: color-mix(in srgb, var(--panel) 62%, transparent); border-color: rgba(255, 255, 255, 0.55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8); }
+:root[data-theme='night'] .tb-menu button:hover { background: rgba(255, 255, 255, 0.10); border-color: rgba(255, 255, 255, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); }
 .tb-menu button > .lucide { color: var(--text-dim); }
-.tb-menu kbd { font-family: var(--mono); font-size: .85em; color: var(--text-dim); }
+.tb-menu kbd { font-family: var(--mono); font-size: .82em; color: var(--text-dim); padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--text) 7%, transparent); }
 
 /* the bars clip their overflow, so their tooltips are drawn fixed and anchored to the hovered item (like .side below):
    under the item in the top bar, above it in the status strip; the connection indicator's tip is right-aligned to it */
@@ -428,6 +429,7 @@
 .bb-buttons {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: 1fr 1fr;
   gap: 6px;
   width: clamp(330px, 34vw, 470px);
   flex: none;
@@ -449,7 +451,8 @@
   padding: 0 14px;
   font-size: .86em;
   font-weight: 560;
-  min-height: 28px;
+  height: 100%;
+  min-height: 0;
   min-width: 0;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.34));
@@ -671,7 +674,38 @@
 .toast-act { margin-top: 8px; }
 .toast-x { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: -3px -4px 0 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-dim); cursor: pointer; transition: background var(--t), color var(--t); }
 .toast-x:hover { background: var(--btn-bg-hover); color: var(--text); }
-.tb-pop { position: fixed; z-index: 1400; padding: 10px; overflow: auto; box-shadow: var(--shadow-1); animation: popin 160ms var(--ease, ease-out) both; }
+.tb-pop {
+  position: fixed;
+  z-index: 1400;
+  padding: 10px;
+  overflow: auto;
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.76), rgba(244, 247, 252, 0.66));
+  border: 1px solid rgba(255, 255, 255, 0.74);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 18px 44px rgba(15, 23, 42, 0.20);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  animation: popin 160ms var(--ease, ease-out) both;
+}
+:root[data-theme='night'] .tb-pop {
+  background: linear-gradient(160deg, rgba(22, 26, 36, 0.80), rgba(12, 15, 22, 0.74));
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 20px 48px rgba(0, 0, 0, 0.56);
+}
+:root[data-transparency='reduced'] .tb-pop {
+  background: var(--panel);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: var(--border);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tb-pop {
+    background: var(--panel);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: var(--border);
+  }
+}
 .tb-pop.up { animation-name: popin-up; } /* opened above its anchor (status strip): rises instead of dropping */
 @keyframes popin { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes popin-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

@@ -5,7 +5,7 @@ import LoginPage from './LoginPage'
 import BetaWelcomeTrailer from './BetaWelcomeTrailer'
 import './auth.css'
 
-/** Gates the GCS behind Firebase Email/Password authentication and plays the first-login welcome. */
+/** Gates the GCS behind Firebase Email/Password authentication and plays the welcome screen on every login. */
 export default function AuthGate({ children }: { children: ReactNode }) {
   const { user, ready, showWelcome, dismissWelcome } = useAuth()
 
