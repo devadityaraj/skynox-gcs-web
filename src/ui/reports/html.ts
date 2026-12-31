@@ -3,7 +3,8 @@ import type { CalReport } from '../cc/autoCalibrate'
 import type { IdentityReport } from '../../core/health/identity'
 import { LIGHT } from '../theme/themes'
 
-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+const safeImgSrc = (src: string) => (/^(data:image\/(png|jpeg|webp);base64,|https:\/\/)/i.test(src) ? esc(src) : '')
 // printed in its own document (no CSS variables there), so the palette is interpolated from the tokens. Always the
 // LIGHT tokens, whatever the app theme: reports are for paper and sharing.
 export const REPORT_TOKENS = LIGHT.tokens
@@ -37,7 +38,7 @@ export function identityReportHtml(r: IdentityReport) {
   return shell('Flight Controller Identity & Health Report', `${r.board.name} · ${r.firmware.vehicle} ${r.firmware.version}`, `
   <div class="grid"><div><div class="sub">Health score</div><div class="score">${r.health.score}<span style="font-size:16px;color:${T['text-dim']}">/100</span></div>
   ${Object.entries(r.health.sub).map(([k, v]) => kv(k, v)).join('')}</div>
-  <div><div class="sub">Authenticity confidence</div><div class="pill" style="background:${color}22;color:${color};font-size:18px">${r.authenticity.confidence}</div>
+  <div><div class="sub">Authenticity confidence</div><div class="pill" style="background:${color}22;color:${color};font-size:18px">${esc(r.authenticity.confidence)}</div>
   <p>${esc(r.authenticity.summary)}</p><p style="color:${T['text-dim']}">Software can only gather evidence; this is a confidence estimate, not proof.</p></div></div>
   <h2>Board</h2><div class="grid">${kv('Board', r.board.name)}${kv('Manufacturer', r.board.manufacturer)}${kv('Board ID', r.board.boardId)}${kv('Hardware revision', r.board.hwRev)}${kv('Bootloader', r.board.bootloader)}${kv('MCU', r.board.mcu)}${kv('USB VID:PID', r.board.usb?.vid ? `${r.board.usb.vid}:${r.board.usb.pid}` : undefined)}${kv('USB serial', r.board.usb?.serial)}${kv('MCU UID', r.ids.uid2 || r.ids.uid || r.ids.bannerUid)}</div>
   <h2>Firmware</h2><div class="grid">${kv('Family', r.firmware.family)}${kv('Vehicle', r.firmware.vehicle)}${kv('Version', r.firmware.version)}${kv('Git hash', r.firmware.git)}${kv('Build', r.firmware.build)}${kv('Release type', r.firmware.releaseType)}${kv('Update status', r.firmware.behind)}${kv('MAV type', r.firmware.mavType)}</div>
@@ -47,8 +48,8 @@ export function identityReportHtml(r: IdentityReport) {
   <h2>Peripherals</h2><table><tr><th>Serial port</th><th>Protocol</th><th>Baud</th></tr>${r.peripherals.serial.map((s) => `<tr><td>SERIAL${s.port}</td><td>${esc(s.protocol)}</td><td>${esc(s.baud ?? '')}</td></tr>`).join('')}</table>
   ${r.peripherals.can.length ? `<p>${r.peripherals.can.map(esc).join('<br>')}</p>` : ''}${r.peripherals.i2c.length ? `<p>I2C: ${r.peripherals.i2c.map(esc).join('; ')}</p>` : ''}
   <h2>Parameters</h2><div class="grid">${kv('Count', r.params.count)}${kv('Modified this session', r.params.modified)}${kv('Doctor findings', r.params.warnings)}</div>
-  <h2>Issues & recommended actions</h2><table><tr><th>Severity</th><th>Area</th><th>Issue</th><th>Action</th></tr>${r.health.issues.map((i) => `<tr><td class="${i.severity === 'critical' ? 'crit' : i.severity}">${i.severity.toUpperCase()}</td><td>${esc(i.area)}</td><td>${esc(i.text)}</td><td>${esc(i.action)}</td></tr>`).join('') || '<tr><td colspan="4">No issues found.</td></tr>'}</table>
-  <h2>Authenticity evidence</h2><table><tr><th>#</th><th>Check</th><th>Result</th><th>Evidence</th></tr>${r.authenticity.checks.map((c) => `<tr><td>${c.id}</td><td>${esc(c.name)}</td><td class="${c.status}">${c.status.toUpperCase()}</td><td>${esc(c.detail)}</td></tr>`).join('')}</table>`)
+  <h2>Issues & recommended actions</h2><table><tr><th>Severity</th><th>Area</th><th>Issue</th><th>Action</th></tr>${r.health.issues.map((i) => `<tr><td class="${i.severity === 'critical' ? 'crit' : esc(i.severity)}">${esc(i.severity.toUpperCase())}</td><td>${esc(i.area)}</td><td>${esc(i.text)}</td><td>${esc(i.action)}</td></tr>`).join('') || '<tr><td colspan="4">No issues found.</td></tr>'}</table>
+  <h2>Authenticity evidence</h2><table><tr><th>#</th><th>Check</th><th>Result</th><th>Evidence</th></tr>${r.authenticity.checks.map((c) => `<tr><td>${esc(c.id)}</td><td>${esc(c.name)}</td><td class="${esc(c.status)}">${esc(c.status.toUpperCase())}</td><td>${esc(c.detail)}</td></tr>`).join('')}</table>`)
 }
 
 export interface FlightSummary { vehicle: string; firmware: string; start: number; end: number; duration: number; distance: number; maxAlt: number; maxSpeed: number; maxDist: number; batteryStart?: number; batteryEnd?: number; mahUsed?: number; warnings: string[]; vibration?: { x: number; y: number; z: number; clip: number[] }; modes: string[]; mapPng?: string; track: [number, number][] }
@@ -59,7 +60,7 @@ export function flightReportHtml(f: FlightSummary, units: (si: number, q: 'dista
   return shell('Flight Report', `${f.vehicle} · ${f.firmware} · ${new Date(f.start).toLocaleString()}`, `
   <div class="grid"><div>${kv('Duration', `${Math.floor(f.duration / 60)} min ${Math.round(f.duration % 60)} s`)}${kv('Distance flown', units(f.distance, 'distance'))}${kv('Max altitude', units(f.maxAlt, 'altitude'))}${kv('Max speed', units(f.maxSpeed, 'speed'))}${kv('Max distance from home', units(f.maxDist, 'distance'))}</div>
   <div>${kv('Battery start', f.batteryStart !== undefined ? `${f.batteryStart.toFixed(2)} V` : undefined)}${kv('Battery end', f.batteryEnd !== undefined ? `${f.batteryEnd.toFixed(2)} V` : undefined)}${kv('Capacity used', f.mahUsed ? `${f.mahUsed.toFixed(0)} mAh` : undefined)}${kv('Flight modes', f.modes.join(' → '))}${kv('Vibration (x/y/z)', f.vibration ? `${f.vibration.x.toFixed(1)} / ${f.vibration.y.toFixed(1)} / ${f.vibration.z.toFixed(1)} m/s²` : undefined)}${kv('Clipping', f.vibration?.clip.join(' / '))}</div></div>
-  <h2>Track</h2>${f.mapPng ? `<img src="${f.mapPng}" style="width:100%;border-radius:8px"/>` : svg}
+  <h2>Track</h2>${f.mapPng && safeImgSrc(f.mapPng) ? `<img src="${safeImgSrc(f.mapPng)}" style="width:100%;border-radius:8px"/>` : svg}
   <h2>Warnings</h2>${f.warnings.length ? `<ul>${f.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : '<p class="ok">No warnings during this flight.</p>'}`)
 }
 

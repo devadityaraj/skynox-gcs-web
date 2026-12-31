@@ -1,6 +1,6 @@
 // Firebase initialization reading credentials from .env (VITE_FIREBASE_*).
 import { initializeApp, type FirebaseApp } from 'firebase/app'
-import { getAuth, type Auth } from 'firebase/auth'
+import { browserLocalPersistence, getAuth, setPersistence, type Auth } from 'firebase/auth'
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -21,6 +21,10 @@ export function getFirebaseAuth(): Auth {
     throw new Error('Firebase configuration is missing. Check your .env file.')
   }
   if (!app) app = initializeApp(firebaseConfig)
-  if (!auth) auth = getAuth(app)
+  if (!auth) {
+    auth = getAuth(app)
+    // Keep beta tester login saved across tabs and browser restarts (auto-login)
+    setPersistence(auth, browserLocalPersistence).catch(() => { /* fallback to default persistence */ })
+  }
   return auth
 }

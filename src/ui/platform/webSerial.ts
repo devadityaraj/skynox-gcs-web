@@ -84,6 +84,32 @@ export function webSerialTransport(path: string, baud: number): Transport {
   let writer: WritableStreamDefaultWriter<Uint8Array> | null = null
   let closed = false
   let onDisconnect: (() => void) | null = null
+  const writeQueue: Uint8Array[] = []
+  let pumping = false
+  let writeErrors = 0
+
+  const pumpWrites = async () => {
+    if (pumping || closed || !writer) return
+    pumping = true
+    try {
+      while (!closed && writer && writeQueue.length > 0) {
+        const chunk = writeQueue.shift()!
+        try {
+          await writer.write(chunk)
+          writeErrors = 0
+        } catch (e) {
+          writeErrors++
+          if (writeErrors >= 3 && !closed) {
+            closed = true
+            t.onClose?.((e as Error).message || 'Serial write failed')
+            break
+          }
+        }
+      }
+    } finally {
+      pumping = false
+    }
+  }
 
   const t: Transport = {
     async open() {
@@ -137,6 +163,7 @@ export function webSerialTransport(path: string, baud: number): Transport {
     async close() {
       if (closed) return
       closed = true
+      writeQueue.length = 0
       if (onDisconnect) port?.removeEventListener?.('disconnect', onDisconnect)
       onDisconnect = null
       try { await reader?.cancel() } catch { /* ignore */ }
@@ -149,7 +176,10 @@ export function webSerialTransport(path: string, baud: number): Transport {
     },
     write(d) {
       if (closed || !writer) return
-      writer.write(d).catch(() => {})
+      // Cap pending queue to prevent unbounded memory growth if a USB cable stalls
+      if (writeQueue.length >= 256) writeQueue.shift()
+      writeQueue.push(d)
+      void pumpWrites()
     },
   }
   return t

@@ -517,7 +517,7 @@ function AiW() {
   const [txt, setTxt] = useState('')
   const all = useAi((s) => s.messages)
   const msgs = all.filter((m) => m.role !== 'tool').slice(-6)
-  return <div className="col" style={{ height: '100%', gap: 4 }}><div className="grow col" style={{ overflow: 'auto', gap: 3 }}>{msgs.map((m) => <div key={m.id} className={cls('tiny', m.role === 'user' ? 'bold' : 'dim')}>{m.role === 'user' ? '› ' : ''}{m.content.slice(0, 300)}</div>)}{!msgs.length && <div className="tiny dim">Ask Skynox AI anything…</div>}</div><form className="row" onSubmit={(e) => { e.preventDefault(); if (txt.trim()) { ask(txt.trim()); setTxt('') } }}><input className="input sm grow" value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Ask…" /></form></div>
+  return <div className="col" style={{ height: '100%', gap: 6, justifyContent: 'center', alignItems: 'center', textAlign: 'center', padding: 8 }}><span className="badge warn">Local app only</span><div className="tiny dim">Skynox AI is only available on the local desktop app.</div></div>
 }
 
 async function getJson(url: string): Promise<any> {

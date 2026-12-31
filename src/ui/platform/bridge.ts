@@ -297,6 +297,7 @@ function printHtmlReport(html: string, title = 'Skynox GCS Report'): Promise<str
   return new Promise((resolve, reject) => {
     try {
       const iframe = document.createElement('iframe')
+      iframe.setAttribute('sandbox', 'allow-modals allow-same-origin')
       iframe.style.position = 'fixed'
       iframe.style.right = '0'
       iframe.style.bottom = '0'

@@ -113,7 +113,7 @@ export default function SettingsPanel() {
             <Row label="Sound alerts"><Toggle on={s.alerts.sound} onChange={(x) => s.setPath('alerts.sound', x)} /></Row>
             <Row label="Announce messages from severity"><Select value={s.alerts.minSeverity} onChange={(x) => s.setPath('alerts.minSeverity', Number(x))} options={[[2, 'Critical only'], [3, 'Errors'], [4, 'Warnings'], [5, 'Notices'], [6, 'Info']].map(([v, l]) => ({ value: v as number, label: l as string }))} /></Row>
             <Row label="Battery warning / critical"><NumberInput value={s.alerts.batteryWarnPct} unit="%" onCommit={(x) => s.setPath('alerts.batteryWarnPct', x)} /><NumberInput value={s.alerts.batteryCritPct} unit="%" onCommit={(x) => s.setPath('alerts.batteryCritPct', x)} /></Row>
-            <Row label="Skynox AI"><Button size="sm" onClick={() => { close(); useApp.getState().open('ai') }}>AI & voice setup</Button></Row>
+            <Row label="Skynox AI" hint="Requires local LLM / Whisper on the desktop app."><span className="badge warn">Available on Local App only</span></Row>
           </>}
           {sec === 'payload' && <>
             <Row label="Lights relay"><NumberInput value={s.payload.lightsRelay} min={0} max={15} onCommit={(x) => s.setPath('payload.lightsRelay', x)} /></Row>

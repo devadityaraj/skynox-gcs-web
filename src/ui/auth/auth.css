@@ -273,18 +273,43 @@
 .sx-spin { animation: sx-rotate 0.9s linear infinite; }
 @keyframes sx-rotate { to { transform: rotate(360deg); } }
 
-/* ================= MINIMAL LIQUID GLASS WELCOME ================= */
+/* ================= APP UNDERLAY FOR WELCOME OVERLAY ================= */
+.sx-app-under {
+  position: fixed;
+  inset: 0;
+  transition: filter 450ms cubic-bezier(0.22, 1, 0.36, 1), transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: filter, transform;
+}
+.sx-app-under.blurred {
+  filter: blur(18px) saturate(1.25);
+  transform: scale(1.015);
+}
+
+/* ================= MINIMAL LIQUID GLASS WELCOME OVERLAY ================= */
 .sx-welcome {
   position: fixed;
   inset: 0;
   z-index: 20000;
-  background: #060a12;
+  background: linear-gradient(155deg, rgba(6, 11, 22, 0.44), rgba(10, 16, 30, 0.56));
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
   color: #f8fafc;
   display: grid;
   place-items: center;
   padding: 28px;
   overflow: hidden;
+  cursor: pointer;
   font-family: var(--font, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+}
+.sx-welcome-glow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.42;
+}
+.sx-welcome .sx-vignette {
+  background: radial-gradient(circle at 50% 50%, transparent 25%, rgba(4, 8, 16, 0.52) 100%);
 }
 
 .sx-welcome-top {
@@ -447,12 +472,25 @@
 }
 .sx-w-link:hover { color: rgba(255, 255, 255, 0.92); }
 
-.sx-w-timeline {
+.sx-w-bottom {
   position: absolute;
-  bottom: 28px;
+  bottom: 26px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  cursor: default;
+}
+.sx-w-skip-hint {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: rgba(226, 232, 240, 0.56);
+  pointer-events: none;
+}
+.sx-w-timeline {
   display: flex;
   gap: 8px;
   align-items: center;

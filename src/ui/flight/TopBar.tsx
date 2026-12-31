@@ -244,7 +244,7 @@ function AppMenu() {
     [<SlidersHorizontal size={16} />, 'Control Center', () => a().openCC(a().ccTab), 'C'],
     [<Plug size={16} />, 'Connections', () => a().open('connect')],
     [<Search size={16} />, 'Command palette', () => a().toggle('palette'), mod],
-    [<Mic size={16} />, 'Skynox AI', () => a().toggle('ai')],
+    [<Mic size={16} />, 'Skynox AI', () => a().toggle('ai'), 'Local app'],
     [<Users size={16} />, 'Fleet', () => a().open('fleet')],
     [<Keyboard size={16} />, 'Keyboard shortcuts', toggleShortcuts, '?'],
     [<GraduationCap size={16} />, 'Training', () => a().open('training')],
@@ -257,7 +257,7 @@ function AppMenu() {
       <Button variant="ghost" iconOnly tip={open ? undefined : 'Settings & more'} tipPos="left" aria-label="Settings and more" aria-haspopup="menu" aria-expanded={open} className={cls(open && 'active')} onClick={() => setOpen(!open)}><Settings size={18} /></Button>
       <Popover anchor={anchor} open={open} onClose={() => setOpen(false)} width={260}>
         {userEmail && <div style={{ padding: '6px 10px 8px', borderBottom: '1px solid var(--border)', marginBottom: 4 }}>
-          <div className="tiny dim upper" style={{ letterSpacing: '.08em' }}>Premium Beta Tester</div>
+          <div className="tiny dim upper" style={{ letterSpacing: '.08em' }}>Special Guest Beta Tester</div>
           <div className="small mono ellipsis" title={userEmail}>{userEmail}</div>
         </div>}
         <div role="menu" aria-label="Settings and more" className="tb-menu" onKeyDown={(e) => { const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (d) { e.preventDefault(); focusStep(e.currentTarget, d) } }}>

@@ -100,16 +100,37 @@ export default function BetaWelcomeTrailer({ email, onDone }: { email: string; o
     return () => clearInterval(id)
   }, [scene])
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onDone() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onDone])
+
+  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return
+    onDone()
+  }
+
   return (
-    <div className="sx-welcome" role="dialog" aria-modal="true" aria-label="Welcome to Skynox GCS">
-      <div className="sx-liquid-bg" aria-hidden>
+    <motion.div
+      className="sx-welcome"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Welcome to Skynox GCS"
+      onClick={handleBackdropClick}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, filter: 'blur(12px)', scale: 1.02 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <div className="sx-welcome-glow" aria-hidden>
         <div className="sx-orb sx-orb-1" />
         <div className="sx-orb sx-orb-2" />
         <div className="sx-orb sx-orb-3" />
       </div>
       <div className="sx-vignette" aria-hidden />
 
-      <div className="sx-welcome-top">
+      <div className="sx-welcome-top" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="sx-ghost-pill" onClick={toggleSound} aria-label={soundOn ? 'Mute ambient sound' : 'Enable ambient sound'}>
           {soundOn ? <Volume2 size={13} /> : <VolumeX size={13} />}
         </button>
@@ -151,7 +172,7 @@ export default function BetaWelcomeTrailer({ email, onDone }: { email: string; o
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.35, duration: 0.55 }}
               >
-                Premium Beta Tester
+                Special Guest Beta Tester
               </motion.div>
             </motion.div>
           )}
@@ -184,7 +205,7 @@ export default function BetaWelcomeTrailer({ email, onDone }: { email: string; o
               <div className="sx-logo-tile" style={{ marginBottom: 22 }}>
                 <img src={markUrl} alt="Skynox GCS" />
               </div>
-              <div className="sx-w-eyebrow" style={{ marginBottom: 10 }}>Premium Beta Tester</div>
+              <div className="sx-w-eyebrow" style={{ marginBottom: 10 }}>Special Guest Beta Tester</div>
               <h1 className="sx-w-display" style={{ fontSize: 'clamp(28px, 4.5vw, 38px)' }}>
                 Welcome to Skynox GCS
               </h1>
@@ -204,19 +225,22 @@ export default function BetaWelcomeTrailer({ email, onDone }: { email: string; o
         </AnimatePresence>
       </div>
 
-      <div className="sx-w-timeline" role="tablist" aria-label="Intro progress">
-        {[0, 1, 2, 3].map((i) => (
-          <button
-            key={i}
-            type="button"
-            className="sx-w-dot"
-            aria-label={`Scene ${i + 1}`}
-            onClick={() => { setScene(i); setPct(0) }}
-          >
-            <i style={{ width: i < scene ? '100%' : i === scene ? `${pct}%` : '0%' }} />
-          </button>
-        ))}
+      <div className="sx-w-bottom" onClick={(e) => e.stopPropagation()}>
+        <div className="sx-w-skip-hint">Click anywhere to skip</div>
+        <div className="sx-w-timeline" role="tablist" aria-label="Intro progress">
+          {[0, 1, 2, 3].map((i) => (
+            <button
+              key={i}
+              type="button"
+              className="sx-w-dot"
+              aria-label={`Scene ${i + 1}`}
+              onClick={() => { setScene(i); setPct(0) }}
+            >
+              <i style={{ width: i < scene ? '100%' : i === scene ? `${pct}%` : '0%' }} />
+            </button>
+          ))}
+        </div>
       </div>
-    </div>
+    </motion.div>
   )
 }

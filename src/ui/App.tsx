@@ -12,7 +12,7 @@ import MapView from './map/MapView'
 import { Toasts, ConfirmDialog, PromptDialog } from './components/overlays'
 import { PushToTalkIndicator } from './ai/pushToTalkKey'
 import { ShortcutsOverlay } from './components/Shortcuts'
-import { useApp } from './state/app'
+import { useApp, toast, gcs } from './state/app'
 import { useV } from './hooks/useVehicle'
 import { PANELS } from './panels'
 
@@ -38,6 +38,61 @@ function LinkLostOverlay() {
   const lost = useV((s) => !s.connected)
   if (!lost) return null
   return <div className="link-lost"><div className="glass">LINK LOST — WAITING FOR HEARTBEAT</div></div>
+}
+
+/** Browser-specific safety guards while a vehicle is armed: prevent accidental tab close/reload,
+ *  keep the screen awake via Wake Lock API, and warn if the tab was backgrounded (timer throttling). */
+function FlightSafetyGuards() {
+  useEffect(() => {
+    let wakeLock: { release: () => Promise<void> } | null = null
+    let hiddenAt: number | null = null
+    const anyArmed = () => [...gcs.vehicles.values()].some((v) => v.state.armed)
+
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!anyArmed()) return
+      e.preventDefault()
+      e.returnValue = ''
+    }
+
+    const syncWakeLock = async () => {
+      const wl = (navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock
+      if (!wl) return
+      if (anyArmed() && !document.hidden) {
+        if (!wakeLock) {
+          try { wakeLock = await wl.request('screen') } catch { /* unsupported or denied */ }
+        }
+      } else if (wakeLock) {
+        try { await wakeLock.release() } catch { /* ignore */ }
+        wakeLock = null
+      }
+    }
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (anyArmed()) hiddenAt = Date.now()
+      } else {
+        if (hiddenAt !== null && anyArmed()) {
+          const secs = Math.round((Date.now() - hiddenAt) / 1000)
+          if (secs >= 5) {
+            toast('warn', 'Tab was in background while armed', `Browser timers pause/throttle in background tabs (${secs}s hidden). Keep this tab active during flight.`, 7000)
+          }
+        }
+        hiddenAt = null
+        void syncWakeLock()
+      }
+    }
+
+    window.addEventListener('beforeunload', onBeforeUnload)
+    document.addEventListener('visibilitychange', onVisibility)
+    const timer = setInterval(() => { void syncWakeLock() }, 4000)
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload)
+      document.removeEventListener('visibilitychange', onVisibility)
+      clearInterval(timer)
+      if (wakeLock) wakeLock.release().catch(() => {})
+    }
+  }, [])
+  return null
 }
 
 export default function App() {
@@ -74,6 +129,7 @@ export default function App() {
       <ShortcutsOverlay />
       <ConfirmDialog />
       <PromptDialog />
+      <FlightSafetyGuards />
     </div>
     </MotionConfig>
   )

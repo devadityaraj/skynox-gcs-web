@@ -90,7 +90,7 @@ export function initAuth() {
         useAuth.setState({ user: null, ready: true, showWelcome: false })
         return
       }
-      // Show the premium beta tester welcome screen on every login / new session
+      // Show the special guest beta tester welcome screen on every login / new session
       const current = useAuth.getState()
       const shouldShow = current.showWelcome || !current.user
       useAuth.setState({ user: u, ready: true, showWelcome: shouldShow })
