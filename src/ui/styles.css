@@ -236,48 +236,62 @@ tr[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 .modal-body { padding: var(--space-4) var(--space-5); overflow: auto; }
 .modal-foot { padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); display: flex; gap: var(--space-2); justify-content: flex-end; }
 
-/* Liquid Glass floating sheet variant for Health / Diagnostics / Preflight / Logs */
+/* Liquid Glass floating sheet variant for Health / Diagnostics / Preflight / Logs / Settings / Connect */
 .backdrop.lg-backdrop {
   top: var(--bar-top-h);
-  background: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  background: rgba(15, 23, 42, 0.24);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
   padding: 18px 22px 22px;
 }
+:root[data-theme='night'] .backdrop.lg-backdrop {
+  background: rgba(0, 0, 0, 0.46);
+}
 .modal.lg-glass {
-  --lg-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(247, 249, 252, 0.70) 100%);
-  --lg-bar-bg: rgba(255, 255, 255, 0.36);
-  --lg-card-bg: rgba(255, 255, 255, 0.70);
-  --lg-card-hover: rgba(255, 255, 255, 0.84);
-  --lg-border: rgba(255, 255, 255, 0.72);
-  --lg-divider: rgba(15, 23, 42, 0.10);
-  --lg-specular: rgba(255, 255, 255, 0.92);
-  --lg-shadow: 0 28px 80px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(15, 23, 42, 0.10);
-  --lg-pill-border: color-mix(in srgb, var(--accent) 28%, rgba(255, 255, 255, 0.9));
-  --lg-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.94), color-mix(in srgb, var(--accent-soft) 88%, rgba(255, 255, 255, 0.8)));
-  --lg-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 3px 10px rgba(15, 23, 42, 0.10);
+  --lg-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.90) 0%, rgba(244, 247, 252, 0.86) 100%);
+  --lg-bar-bg: rgba(255, 255, 255, 0.62);
+  --lg-card-bg: rgba(255, 255, 255, 0.88);
+  --lg-card-hover: rgba(255, 255, 255, 0.98);
+  --lg-border: rgba(255, 255, 255, 0.88);
+  --lg-divider: rgba(15, 23, 42, 0.12);
+  --lg-specular: rgba(255, 255, 255, 0.98);
+  --lg-shadow: 0 28px 80px rgba(15, 23, 42, 0.28), 0 4px 16px rgba(15, 23, 42, 0.14);
+  --lg-pill-border: color-mix(in srgb, var(--accent) 32%, rgba(255, 255, 255, 0.95));
+  --lg-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.98), color-mix(in srgb, var(--accent-soft) 92%, rgba(255, 255, 255, 0.9)));
+  --lg-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 3px 10px rgba(15, 23, 42, 0.12);
 
+  position: relative;
+  isolation: isolate;
   max-height: calc(100vh - var(--bar-top-h) - 40px);
   overflow: hidden;
   border-radius: 24px;
   border: 1px solid var(--lg-border);
-  background: var(--lg-bg);
+  background: transparent;
   box-shadow: var(--lg-shadow), inset 0 1px 0 var(--lg-specular);
-  backdrop-filter: blur(34px) saturate(175%);
-  -webkit-backdrop-filter: blur(34px) saturate(175%);
+}
+.modal.lg-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--lg-bg);
+  backdrop-filter: blur(48px) saturate(150%);
+  -webkit-backdrop-filter: blur(48px) saturate(150%);
 }
 :root[data-theme='night'] .modal.lg-glass {
-  --lg-bg: linear-gradient(155deg, rgba(16, 20, 30, 0.78) 0%, rgba(10, 13, 20, 0.72) 100%);
-  --lg-bar-bg: rgba(255, 255, 255, 0.035);
-  --lg-card-bg: rgba(24, 30, 44, 0.68);
-  --lg-card-hover: rgba(32, 40, 58, 0.78);
-  --lg-border: rgba(255, 255, 255, 0.16);
-  --lg-divider: rgba(255, 255, 255, 0.10);
-  --lg-specular: rgba(255, 255, 255, 0.24);
-  --lg-shadow: 0 32px 90px rgba(0, 0, 0, 0.65), 0 6px 20px rgba(0, 0, 0, 0.4);
-  --lg-pill-border: rgba(255, 255, 255, 0.30);
-  --lg-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.20), rgba(96, 165, 250, 0.14));
-  --lg-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40), 0 4px 14px rgba(0, 0, 0, 0.45);
+  --lg-bg: linear-gradient(155deg, rgba(14, 18, 28, 0.92) 0%, rgba(10, 13, 20, 0.88) 100%);
+  --lg-bar-bg: rgba(255, 255, 255, 0.06);
+  --lg-card-bg: rgba(22, 28, 42, 0.88);
+  --lg-card-hover: rgba(30, 38, 56, 0.96);
+  --lg-border: rgba(255, 255, 255, 0.20);
+  --lg-divider: rgba(255, 255, 255, 0.12);
+  --lg-specular: rgba(255, 255, 255, 0.26);
+  --lg-shadow: 0 32px 90px rgba(0, 0, 0, 0.72), 0 6px 20px rgba(0, 0, 0, 0.48);
+  --lg-pill-border: rgba(255, 255, 255, 0.34);
+  --lg-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(96, 165, 250, 0.18));
+  --lg-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44), 0 4px 14px rgba(0, 0, 0, 0.48);
 }
 .modal.lg-glass .cc-nav-item {
   border-radius: 12px;
@@ -339,20 +353,14 @@ tr[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: -
   border-bottom-color: var(--lg-divider);
 }
 .modal.lg-glass .tbl td { border-bottom-color: var(--lg-divider); }
-:root[data-transparency='reduced'] .modal.lg-glass {
-  background: var(--panel);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border-color: var(--border);
-}
+:root[data-transparency='reduced'] .backdrop.lg-backdrop { background: var(--overlay); backdrop-filter: none; -webkit-backdrop-filter: none; }
+:root[data-transparency='reduced'] .modal.lg-glass::before { background: var(--panel); backdrop-filter: none; -webkit-backdrop-filter: none; }
+:root[data-transparency='reduced'] .modal.lg-glass { background: var(--panel); border-color: var(--border); }
 :root[data-transparency='reduced'] .modal.lg-glass .card { background: var(--panel); border-color: var(--border); }
 @media (prefers-reduced-transparency: reduce) {
-  .modal.lg-glass {
-    background: var(--panel);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    border-color: var(--border);
-  }
+  .backdrop.lg-backdrop { background: var(--overlay); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .modal.lg-glass::before { background: var(--panel); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .modal.lg-glass { background: var(--panel); border-color: var(--border); }
   .modal.lg-glass .card { background: var(--panel); border-color: var(--border); }
 }
 @media (max-width: 900px) {

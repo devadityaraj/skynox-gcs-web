@@ -75,7 +75,7 @@ export default function ConnectDialog() {
   }
 
   return (
-    <Modal title="Connections" icon={<Plug size={18} />} onClose={close} width={860}>
+    <Modal title="Connections" icon={<Plug size={18} />} onClose={close} width={860} glass>
       <div className="col" style={{ gap: 14 }}>
         {links.length > 0 && (
           <div className="card col" style={{ gap: 8 }}>

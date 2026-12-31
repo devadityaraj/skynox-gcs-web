@@ -399,7 +399,7 @@ const PFD_MIN = { w: 260, h: 200 }
 const PFD_MAX = { w: 520, h: 390 }
 const CIRCLE_MIN = 220
 const CIRCLE_MAX = 400
-const DEFAULT_PFD: PfdPos = { x: 268, y: 10, w: 280, h: 280, docked: true, shape: 'circle', locked: false }
+const DEFAULT_PFD: PfdPos = { x: 268, y: 10, w: 340, h: 250, docked: true, shape: 'square', locked: false }
 const stageMid = (el: HTMLElement | null) => el?.closest('.stage-ui')?.querySelector<HTMLElement>('.stage-mid') ?? null
 /** The PFD stays inside the map column between the side panels (.stage-mid) and within min/max bounds. */
 function fitPfd(p: PfdPos, el: HTMLElement | null): PfdPos {
@@ -443,12 +443,12 @@ export default function PFD() {
     try {
       const saved = JSON.parse(localStorage.getItem('pfd') ?? '')
       if (saved && typeof saved.w === 'number' && typeof saved.h === 'number') {
-        return { ...DEFAULT_PFD, ...saved, shape: saved.shape === 'square' ? 'square' : 'circle' }
+        return { ...DEFAULT_PFD, ...saved, shape: saved.shape === 'circle' ? 'circle' : 'square' }
       }
     } catch { /* ignore */ }
     return DEFAULT_PFD
   })
-  const shape: PfdShape = pos.shape === 'square' ? 'square' : 'circle'
+  const shape: PfdShape = pos.shape === 'circle' ? 'circle' : 'square'
   const locked = !!pos.locked
   const shapeRef = useRef<PfdShape>(shape); shapeRef.current = shape
   const [show3d, setShow3d] = useState(true)
