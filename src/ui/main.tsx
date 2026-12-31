@@ -60,10 +60,11 @@ async function boot() {
     if (n.textScale !== p.textScale) document.documentElement.style.setProperty('--text-scale', String(n.textScale))
     if (n.reduceMotion !== p.reduceMotion || n.animQuality !== p.animQuality) document.documentElement.dataset.motion = n.reduceMotion || n.animQuality === 'off' ? 'off' : n.animQuality
   })
-  await loadScreens().catch(() => {})
-  await loadCustomDialects().catch(() => {})
   createRoot(document.getElementById('root')!).render(<AuthGate><App /></AuthGate>)
-  hideSplash() // settings loaded and the first render queued: fade the boot splash out
+  hideSplash() // settings loaded and the first render queued: fade the boot splash out immediately
+  // Load custom screens & dialects in the background so they never block first paint
+  void loadScreens().catch(() => {})
+  void loadCustomDialects().catch(() => {})
   const notice = takeGlassNotice() // once, after the see-through migration
   if (notice) setTimeout(() => toast('info', 'See-through panels', notice, 12000), 1200)
   startGcsLocation()
