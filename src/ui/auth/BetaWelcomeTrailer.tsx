@@ -100,15 +100,27 @@ export default function BetaWelcomeTrailer({ email, onDone }: { email: string; o
     return () => clearInterval(id)
   }, [scene])
 
+  const goNext = () => {
+    if (scene < 3) {
+      setScene((s) => Math.min(3, s + 1))
+      setPct(0)
+    } else {
+      onDone()
+    }
+  }
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onDone() }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onDone()
+      else if (e.key === 'ArrowRight') goNext()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onDone])
+  }, [scene, onDone])
 
   const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return
-    onDone()
+    goNext()
   }
 
   return (
@@ -226,7 +238,7 @@ export default function BetaWelcomeTrailer({ email, onDone }: { email: string; o
       </div>
 
       <div className="sx-w-bottom" onClick={(e) => e.stopPropagation()}>
-        <div className="sx-w-skip-hint">Click anywhere to skip</div>
+        <div className="sx-w-skip-hint">{scene < 3 ? 'Click anywhere for next' : 'Click anywhere to enter'}</div>
         <div className="sx-w-timeline" role="tablist" aria-label="Intro progress">
           {[0, 1, 2, 3].map((i) => (
             <button

@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { AnimatePresence } from 'framer-motion'
-import { Loader2 } from 'lucide-react'
 import { initAuth, useAuth } from './authStore'
+import markUrl from '../assets/skynox-mark.png'
 import LoginPage from './LoginPage'
 import BetaWelcomeTrailer from './BetaWelcomeTrailer'
 import './auth.css'
@@ -14,14 +14,15 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
   if (!ready) {
     return (
-      <div className="sx-auth-root">
+      <div className="sx-auth-root" role="status" aria-label="Loading Skynox GCS">
         <div className="sx-liquid-bg" aria-hidden>
           <div className="sx-orb sx-orb-1" />
           <div className="sx-orb sx-orb-2" />
         </div>
-        <div style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: 10, color: 'rgba(226,232,240,0.72)', fontSize: 13 }}>
-          <Loader2 size={16} className="sx-spin" />
-          <span>Loading…</span>
+        <div className="sx-glass-panel" style={{ position: 'relative', zIndex: 2, display: 'grid', justifyItems: 'center', gap: 14, padding: '32px 38px 28px', borderRadius: 28 }}>
+          <div className="sx-logo-tile"><img src={markUrl} alt="Skynox GCS" /></div>
+          <div style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: '0.03em', color: 'rgba(248, 250, 252, 0.92)' }}>Skynox GCS (Beta Version)</div>
+          <div className="boot-bar" style={{ width: 148 }}><i /></div>
         </div>
       </div>
     )

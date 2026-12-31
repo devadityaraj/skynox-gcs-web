@@ -161,6 +161,7 @@
 .tb-conn-name { font-size: .92em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .tb-conn-state { font-size: .85em; font-weight: 600; white-space: nowrap; }
 .tb-conn.tone-warn .tb-conn-state { color: var(--warn-text); } .tb-conn.tone-crit .tb-conn-state { color: var(--crit-text); }
+.topbar .btn.icon { width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; }
 .tb-menu { display: flex; flex-direction: column; gap: 2px; }
 .tb-menu button { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--text); cursor: pointer; text-align: left; transition: background var(--t), border-color var(--t), box-shadow var(--t); }
 .tb-menu button:hover { background: color-mix(in srgb, var(--panel) 62%, transparent); border-color: rgba(255, 255, 255, 0.55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8); }
