@@ -43,7 +43,7 @@ export default function SettingsPanel() {
   const set = (p: Partial<Settings>) => s.set(p)
   const close = () => useApp.getState().open('settings', false)
   return (
-    <Modal title={t('Settings')} icon={<Cog size={18} />} wide onClose={close}>
+    <Modal title={t('Settings')} icon={<Cog size={18} />} wide glass onClose={close}>
       <div className="row" style={{ alignItems: 'flex-start', gap: 24, minHeight: '65vh' }}>
         {/* sticky: the section list stays in view while a long section scrolls the dialog body */}
         <nav className="col" aria-label="Settings sections" style={{ width: 200, flex: 'none', gap: 2, position: 'sticky', top: 0 }}>{SECTIONS.map((x) => <button key={x.id} className={cls('cc-nav-item', sec === x.id && 'on')} aria-current={sec === x.id ? 'true' : undefined} onClick={() => setSec(x.id)}><x.icon size={15} />{x.label}</button>)}</nav>

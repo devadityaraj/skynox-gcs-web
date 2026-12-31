@@ -159,13 +159,16 @@ export function drawPfd(ctx: CanvasRenderingContext2D, w: number, h: number, s: 
 
 export type PfdShape = 'square' | 'circle'
 
-/** Circular aviation attitude indicator variant of the PFD (cleanly clipped inside a round bezel). */
-export function drawPfdCircle(ctx: CanvasRenderingContext2D, w: number, h: number, s: { roll: number; pitch: number; hdg: number; spd: number; alt: number; vs: number; mode: string; armed: boolean; spdLabel: string; altLabel: string; spdUnit: string; altUnit: string; connected: boolean }) {
+/** Circular aviation attitude indicator with an outer rotating compass bezel and full numeric readouts. */
+export function drawPfdCircle(ctx: CanvasRenderingContext2D, w: number, h: number, s: { roll: number; pitch: number; hdg: number; spd: number; alt: number; vs: number; mode: string; armed: boolean; vsLabel: string; spdLabel: string; altLabel: string; spdUnit: string; altUnit: string; connected: boolean }) {
   const T = themeTokens()
   const sky = T['hud-sky'], ground = T['hud-ground'], line = T['hud-line'], accent = T.accent, panel = T.panel, text = T.text, halo = T['hud-halo']
   const font = T.font, mono = T.mono
   const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 2
-  const ppd = (R * 2) / 72
+  const k = Math.max(0.8, Math.min(1.45, R / 125)) // scale typography & padding smoothly with diameter
+  const ringW = 19 * k // outer rotating compass ring width
+  const rInner = R - ringW // inner artificial horizon radius
+  const ppd = (rInner * 2) / 70
 
   const haloStroke = (path: () => void, lw: number, color = line) => {
     ctx.beginPath(); path()
@@ -173,101 +176,186 @@ export function drawPfdCircle(ctx: CanvasRenderingContext2D, w: number, h: numbe
     ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke()
   }
   const haloText = (t: string, x: number, y: number, color = line) => {
-    ctx.lineJoin = 'round'; ctx.strokeStyle = halo; ctx.lineWidth = 3.5; ctx.strokeText(t, x, y); ctx.fillStyle = color; ctx.fillText(t, x, y)
+    ctx.lineJoin = 'round'; ctx.strokeStyle = halo; ctx.lineWidth = 3.2; ctx.strokeText(t, x, y); ctx.fillStyle = color; ctx.fillText(t, x, y)
   }
 
   ctx.clearRect(0, 0, w, h)
   ctx.save()
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip()
 
-  // Rotating sky/ground horizon
+  // Outer compass ring backdrop (subtle smoked glass band that blends cleanly in both themes)
+  ctx.fillStyle = 'rgba(10, 14, 24, 0.82)'
+  ctx.fillRect(0, 0, w, h)
+
+  // Rotating 360° compass rose along the outer bezel
   ctx.save()
-  ctx.translate(cx, cy); ctx.rotate(-s.roll)
-  const off = (s.pitch / D2R) * ppd
-  ctx.fillStyle = sky; ctx.fillRect(-R * 2.5, -R * 4 + off, R * 5, R * 4)
-  ctx.fillStyle = ground; ctx.fillRect(-R * 2.5, off, R * 5, R * 4)
-  haloStroke(() => { ctx.moveTo(-R * 2, off); ctx.lineTo(R * 2, off) }, 2.5)
-  ctx.lineCap = 'round'
-  ctx.font = `700 10px ${mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  for (const r of pitchLadder(s.pitch / D2R, ppd)) {
-    const y = off + r.y
-    if (Math.abs(y) > R * 0.56) continue
-    const L = r.major ? Math.min(34, R * 0.34) : Math.min(18, R * 0.18)
-    ctx.setLineDash(r.deg < 0 ? [7, 5] : [])
-    haloStroke(() => { ctx.moveTo(-L, y); ctx.lineTo(L, y) }, r.major ? 2 : 1.5)
-    ctx.setLineDash([])
-    if (r.major) { haloText(String(Math.abs(r.deg)), -L - 12, y); haloText(String(Math.abs(r.deg)), L + 12, y) }
+  ctx.translate(cx, cy)
+  const rTickOut = R - 2 * k
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  for (let deg = 0; deg < 360; deg += 5) {
+    const a = ((deg - s.hdg) - 90) * D2R
+    const isCard = deg % 90 === 0
+    const isMaj = deg % 30 === 0
+    const isMid = deg % 10 === 0
+    const len = isCard ? 7 * k : isMaj ? 6 * k : isMid ? 4.2 * k : 2.6 * k
+    ctx.beginPath()
+    ctx.moveTo(Math.cos(a) * rTickOut, Math.sin(a) * rTickOut)
+    ctx.lineTo(Math.cos(a) * (rTickOut - len), Math.sin(a) * (rTickOut - len))
+    ctx.strokeStyle = deg === 0 ? '#f87171' : isMaj ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.42)'
+    ctx.lineWidth = isCard ? 2 : isMaj ? 1.4 : 1
+    ctx.stroke()
+    if (isMaj) {
+      const rLab = R - ringW * 0.62
+      const lx = Math.cos(a) * rLab, ly = Math.sin(a) * rLab
+      const lbl = deg === 0 ? 'N' : deg === 90 ? 'E' : deg === 180 ? 'S' : deg === 270 ? 'W' : String(deg / 10)
+      ctx.save()
+      ctx.translate(lx, ly)
+      ctx.rotate(a + Math.PI / 2)
+      ctx.font = isCard ? `800 ${Math.round(9.5 * k)}px ${font}` : `600 ${Math.round(7.5 * k)}px ${mono}`
+      ctx.fillStyle = deg === 0 ? '#f87171' : isCard ? '#93c5fd' : 'rgba(255,255,255,0.86)'
+      ctx.fillText(lbl, 0, 0)
+      ctx.restore()
+    }
   }
   ctx.restore()
 
-  // Roll arc ticks
-  const rArc = R - 14
+  // Fixed top lubber pointer triangle on the compass ring
+  ctx.beginPath()
+  ctx.moveTo(cx, cy - rInner + 1)
+  ctx.lineTo(cx - 5 * k, cy - rInner - 6 * k)
+  ctx.lineTo(cx + 5 * k, cy - rInner - 6 * k)
+  ctx.closePath()
+  ctx.fillStyle = T.warn
+  ctx.fill()
+
+  // Clip inner artificial horizon cleanly inside the compass bezel
+  ctx.save()
+  ctx.beginPath(); ctx.arc(cx, cy, rInner, 0, Math.PI * 2); ctx.clip()
+
+  // Rotating sky/ground horizon + pitch ladder with numbers
+  ctx.save()
+  ctx.translate(cx, cy); ctx.rotate(-s.roll)
+  const off = (s.pitch / D2R) * ppd
+  ctx.fillStyle = sky; ctx.fillRect(-rInner * 2.5, -rInner * 4 + off, rInner * 5, rInner * 4)
+  ctx.fillStyle = ground; ctx.fillRect(-rInner * 2.5, off, rInner * 5, rInner * 4)
+  haloStroke(() => { ctx.moveTo(-rInner * 2, off); ctx.lineTo(rInner * 2, off) }, 2.4)
+  ctx.save()
+  ctx.beginPath(); ctx.arc(0, 0, rInner * 0.68, 0, Math.PI * 2); ctx.clip()
+  ctx.lineCap = 'round'
+  ctx.font = `700 ${Math.round(9.5 * k)}px ${mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  for (const r of pitchLadder(s.pitch / D2R, ppd)) {
+    const y = off + r.y
+    if (Math.abs(y) > rInner * 0.65) continue
+    const L = r.major ? rInner * 0.24 : rInner * 0.13
+    ctx.setLineDash(r.deg < 0 ? [6, 5] : [])
+    haloStroke(() => { ctx.moveTo(-L, y); ctx.lineTo(L, y) }, r.major ? 2 : 1.4)
+    ctx.setLineDash([])
+    if (r.major) {
+      const lx = L + 11 * k
+      haloText(String(Math.abs(r.deg)), -lx, y)
+      haloText(String(Math.abs(r.deg)), lx, y)
+    }
+  }
+  ctx.restore()
+  ctx.restore()
+
+  // Roll arc ticks inside the compass bezel
+  const rArc = rInner - 11 * k
   ctx.save(); ctx.translate(cx, cy)
-  haloStroke(() => ctx.arc(0, 0, rArc, rollTickAngle(-60), rollTickAngle(60)), 1.5)
+  haloStroke(() => ctx.arc(0, 0, rArc, rollTickAngle(-60), rollTickAngle(60)), 1.4)
   for (const t of ROLL_TICKS) {
-    const a = rollTickAngle(t.deg), r2 = rArc + (t.major ? 9 : 5)
-    haloStroke(() => { ctx.moveTo(Math.cos(a) * rArc, Math.sin(a) * rArc); ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2) }, t.major ? 2.5 : 1.5)
+    const a = rollTickAngle(t.deg), r2 = rArc + (t.major ? 6.5 * k : 3.8 * k)
+    haloStroke(() => { ctx.moveTo(Math.cos(a) * rArc, Math.sin(a) * rArc); ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2) }, t.major ? 2 : 1.3)
   }
   ctx.rotate(-s.roll)
-  ctx.beginPath(); ctx.moveTo(0, -rArc + 2); ctx.lineTo(-7, -rArc + 14); ctx.lineTo(7, -rArc + 14); ctx.closePath()
-  ctx.fillStyle = T.warn; ctx.fill(); ctx.strokeStyle = halo; ctx.lineWidth = 1.5; ctx.stroke()
+  ctx.beginPath(); ctx.moveTo(0, -rArc + 1.5); ctx.lineTo(-5.5 * k, -rArc + 10.5 * k); ctx.lineTo(5.5 * k, -rArc + 10.5 * k); ctx.closePath()
+  ctx.fillStyle = T.warn; ctx.fill(); ctx.strokeStyle = halo; ctx.lineWidth = 1.4; ctx.stroke()
   ctx.restore()
 
   // Fixed aircraft wings symbol
   ctx.save(); ctx.translate(cx, cy)
-  const wing = Math.min(46, R * 0.42)
-  haloStroke(() => { ctx.moveTo(-wing, 0); ctx.lineTo(-15, 0); ctx.lineTo(-8, 7); ctx.moveTo(wing, 0); ctx.lineTo(15, 0); ctx.lineTo(8, 7) }, 4, T.warn)
-  ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fillStyle = T.warn; ctx.fill(); ctx.strokeStyle = halo; ctx.lineWidth = 1.5; ctx.stroke()
+  const wing = rInner * 0.34
+  haloStroke(() => { ctx.moveTo(-wing, 0); ctx.lineTo(-11 * k, 0); ctx.lineTo(-5.5 * k, 5.5 * k); ctx.moveTo(wing, 0); ctx.lineTo(11 * k, 0); ctx.lineTo(5.5 * k, 5.5 * k) }, 3.5, T.warn)
+  ctx.beginPath(); ctx.arc(0, 0, 3 * k, 0, Math.PI * 2); ctx.fillStyle = T.warn; ctx.fill(); ctx.strokeStyle = halo; ctx.lineWidth = 1.4; ctx.stroke()
   ctx.restore()
 
-  // Compact glass readout pills inside the circle
-  const pill = (x: number, y: number, pw: number, ph: number, fill = panel, border = accent, alpha = 0.86) => {
+  // Helper for rounded glass pills
+  const pill = (x: number, y: number, pw: number, ph: number, fill = panel, border = accent, alpha = 0.88) => {
     ctx.save()
     ctx.globalAlpha = alpha
     ctx.fillStyle = fill
     ctx.beginPath(); ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, ph / 2); ctx.fill()
     ctx.globalAlpha = 1
-    ctx.strokeStyle = border; ctx.lineWidth = 1.25; ctx.stroke()
+    ctx.strokeStyle = border; ctx.lineWidth = 1.2; ctx.stroke()
     ctx.restore()
   }
 
-  // Top heading pill
-  pill(cx, cy - R + 34, 56, 20, panel, accent, 0.9)
-  ctx.fillStyle = text; ctx.font = `700 11px ${mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  ctx.fillText(headingText(s.hdg), cx, cy - R + 34)
+  // Heading numeric readout tucked neatly below the top lubber triangle
+  pill(cx, cy - rInner + 33 * k, 48 * k, 17 * k, panel, accent, 0.94)
+  ctx.fillStyle = text; ctx.font = `700 ${Math.round(9.8 * k)}px ${mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.fillText(headingText(s.hdg), cx, cy - rInner + 33 * k)
 
-  // Left speed & right altitude pills
-  const spdStr = Number.isFinite(s.spd) ? s.spd.toFixed(1) : '—'
-  const altStr = Number.isFinite(s.alt) ? s.alt.toFixed(0) : '—'
-  pill(cx - R + 36, cy, 52, 22, panel, 'rgba(255,255,255,0.4)', 0.82)
-  ctx.fillStyle = text; ctx.font = `700 11px ${mono}`; ctx.fillText(spdStr, cx - R + 36, cy)
-  ctx.font = `600 8px ${font}`; haloText(`${s.spdLabel} ${s.spdUnit}`, cx - R + 36, cy + 17)
+  // Compact speed & altitude numeric tapes with live readout pills
+  const drawMiniTape = (tx: number, val: number, step: number, label: string, unit: string, right: boolean) => {
+    const tw = 38 * k, th = rInner * 0.84, mid = cy
+    ctx.save()
+    ctx.globalAlpha = 0.7; ctx.fillStyle = panel
+    ctx.beginPath(); ctx.roundRect(tx - tw / 2, mid - th / 2, tw, th, 9 * k); ctx.fill()
+    ctx.globalAlpha = 1
+    ctx.beginPath(); ctx.roundRect(tx - tw / 2, mid - th / 2, tw, th, 9 * k); ctx.clip()
+    const ppu = (20 * k) / step
+    const start = Math.floor((val - (th / 2) / ppu) / step) * step
+    ctx.fillStyle = text; ctx.strokeStyle = text; ctx.lineWidth = 1
+    ctx.font = `600 ${Math.round(7.8 * k)}px ${mono}`; ctx.textAlign = right ? 'left' : 'right'; ctx.textBaseline = 'middle'
+    for (let v = start; v <= val + (th / 2) / ppu; v += step) {
+      const y = mid - (v - val) * ppu
+      if (Math.abs(y - mid) < 10 * k) continue
+      const ex = right ? tx - tw / 2 : tx + tw / 2
+      ctx.beginPath(); ctx.moveTo(ex, y); ctx.lineTo(right ? ex + 4 * k : ex - 4 * k, y); ctx.stroke()
+      ctx.fillText(String(Math.round(v)), right ? ex + 6 * k : ex - 6 * k, y)
+    }
+    ctx.restore()
+    pill(tx, mid, tw + 4 * k, 19 * k, panel, accent, 0.96)
+    ctx.fillStyle = text; ctx.font = `700 ${Math.round(9.5 * k)}px ${mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    ctx.fillText(Number.isFinite(val) ? (Math.abs(val) < 100 ? val.toFixed(1) : val.toFixed(0)) : '—', tx, mid)
+    ctx.font = `700 ${Math.round(7 * k)}px ${font}`
+    haloText(`${label} ${unit}`, tx, mid + th / 2 + 8.5 * k)
+  }
 
-  pill(cx + R - 36, cy, 52, 22, panel, 'rgba(255,255,255,0.4)', 0.82)
-  ctx.fillStyle = text; ctx.font = `700 11px ${mono}`; ctx.fillText(altStr, cx + R - 36, cy)
-  ctx.font = `600 8px ${font}`; haloText(`${s.altLabel} ${s.altUnit}`, cx + R - 36, cy + 17)
+  drawMiniTape(cx - rInner + 28 * k, s.spd, 5, s.spdLabel, s.spdUnit, false)
+  drawMiniTape(cx + rInner - 28 * k, s.alt, 10, s.altLabel, s.altUnit, true)
+
+  // VSI number tucked cleanly under altitude label
+  ctx.font = `700 ${Math.round(8 * k)}px ${mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  haloText(`${s.vs >= 0 ? '+' : ''}${s.vs.toFixed(1)} ${s.vsLabel}`, cx + rInner - 35 * k, cy + rInner * 0.42 + 19 * k, s.vs >= 0 ? '#86efac' : '#fde68a')
 
   // Bottom mode pill
   const label = `${s.mode}${s.armed ? ' · ARMED' : ''}`
-  ctx.font = `600 10px ${font}`
-  const tw = Math.min(R * 1.4, ctx.measureText(label).width + 20)
-  pill(cx, cy + R - 26, tw, 18, s.armed ? T.crit : panel, s.armed ? T.crit : 'rgba(255,255,255,0.35)', 0.92)
-  ctx.fillStyle = s.armed ? T['text-inverse'] : text; ctx.fillText(label, cx, cy + R - 26)
+  ctx.font = `600 ${Math.round(9 * k)}px ${font}`
+  const tw = Math.min(rInner * 1.32, ctx.measureText(label).width + 16 * k)
+  pill(cx, cy + rInner - 20 * k, tw, 17 * k, s.armed ? T.crit : panel, s.armed ? T.crit : 'rgba(255,255,255,0.4)', 0.92)
+  ctx.fillStyle = s.armed ? T['text-inverse'] : text; ctx.fillText(label, cx, cy + rInner - 20 * k)
 
-  // No telemetry overlay
+  // No telemetry overlay (light dim so compass & numbers remain crisp)
   if (!s.connected) {
-    ctx.globalAlpha = 0.52; ctx.fillStyle = panel; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1
-    pill(cx, cy, 132, 26, panel, T.crit, 0.98)
-    ctx.fillStyle = T['crit-text']; ctx.font = `700 12px ${font}`; ctx.fillText('NO TELEMETRY', cx, cy)
+    ctx.globalAlpha = 0.28; ctx.fillStyle = panel; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1
+    pill(cx, cy, 110 * k, 22 * k, panel, T.crit, 0.98)
+    ctx.fillStyle = T['crit-text']; ctx.font = `700 ${Math.round(9.8 * k)}px ${font}`; ctx.fillText('NO TELEMETRY', cx, cy)
   }
 
-  // Subtle circular glass inner rim highlight
+  ctx.restore() // end inner horizon clip
+
+  // Hairline specular divider separating compass bezel and artificial horizon
+  ctx.beginPath(); ctx.arc(cx, cy, rInner, 0, Math.PI * 2)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)'; ctx.lineWidth = 1.2; ctx.stroke()
+
+  // Outer circular glass rim highlight
   const g = ctx.createLinearGradient(0, 0, 0, h)
-  g.addColorStop(0, 'rgba(255,255,255,0.48)')
-  g.addColorStop(0.5, 'rgba(255,255,255,0.08)')
-  g.addColorStop(1, 'rgba(255,255,255,0.22)')
+  g.addColorStop(0, 'rgba(255,255,255,0.52)')
+  g.addColorStop(0.5, 'rgba(255,255,255,0.10)')
+  g.addColorStop(1, 'rgba(255,255,255,0.28)')
   ctx.beginPath(); ctx.arc(cx, cy, R - 1, 0, Math.PI * 2)
-  ctx.strokeStyle = g; ctx.lineWidth = 2.5; ctx.stroke()
+  ctx.strokeStyle = g; ctx.lineWidth = 2.4; ctx.stroke()
   ctx.restore()
 }
 
@@ -306,32 +394,62 @@ export function usePfdCanvas(canvas: React.RefObject<HTMLCanvasElement | null>, 
   }, [])
 }
 
-type PfdPos = { x: number; y: number; w: number; h: number; docked: boolean; shape?: PfdShape }
-const PFD_MIN = { w: 240, h: 180 }
+type PfdPos = { x: number; y: number; w: number; h: number; docked: boolean; shape?: PfdShape; locked?: boolean }
+const PFD_MIN = { w: 260, h: 200 }
+const PFD_MAX = { w: 520, h: 390 }
+const CIRCLE_MIN = 220
+const CIRCLE_MAX = 400
+const DEFAULT_PFD: PfdPos = { x: 268, y: 10, w: 280, h: 280, docked: true, shape: 'circle', locked: false }
 const stageMid = (el: HTMLElement | null) => el?.closest('.stage-ui')?.querySelector<HTMLElement>('.stage-mid') ?? null
-/** The PFD stays inside the map column between the side panels (.stage-mid): never under a panel or a bar. Its size
- *  is capped to the column; a floating one is also moved back inside. */
+/** The PFD stays inside the map column between the side panels (.stage-mid) and within min/max bounds. */
 function fitPfd(p: PfdPos, el: HTMLElement | null): PfdPos {
+  const isCircle = p.shape === 'circle'
   const mid = stageMid(el)
-  // layout not ready / hidden / minimised measures 0 × 0: keep the position rather than shrinking to the minimum
-  if (!mid || !mid.offsetWidth || !mid.offsetHeight) return p
-  const w = Math.max(PFD_MIN.w, Math.min(p.w, mid.offsetWidth)), h = Math.max(PFD_MIN.h, Math.min(p.h, mid.offsetHeight))
-  const x = p.docked ? p.x : Math.max(mid.offsetLeft, Math.min(p.x, mid.offsetLeft + mid.offsetWidth - w))
-  const y = p.docked ? p.y : Math.max(mid.offsetTop, Math.min(p.y, mid.offsetTop + mid.offsetHeight - h))
+  const colW = mid?.offsetWidth || Infinity
+  const colH = mid?.offsetHeight || Infinity
+  if (isCircle) {
+    const maxD = Math.max(CIRCLE_MIN, Math.min(CIRCLE_MAX, colW, colH))
+    const d = Math.max(CIRCLE_MIN, Math.min(maxD, Math.min(p.w, p.h)))
+    const x = p.docked || !mid ? p.x : Math.max(mid.offsetLeft, Math.min(p.x, mid.offsetLeft + mid.offsetWidth - d))
+    const y = p.docked || !mid ? p.y : Math.max(mid.offsetTop, Math.min(p.y, mid.offsetTop + mid.offsetHeight - d))
+    return x === p.x && y === p.y && d === p.w && d === p.h ? p : { ...p, x, y, w: d, h: d }
+  }
+  const maxW = Math.max(PFD_MIN.w, Math.min(PFD_MAX.w, colW))
+  const maxH = Math.max(PFD_MIN.h, Math.min(PFD_MAX.h, colH))
+  const w = Math.max(PFD_MIN.w, Math.min(maxW, p.w))
+  const h = Math.max(PFD_MIN.h, Math.min(maxH, p.h))
+  const x = p.docked || !mid ? p.x : Math.max(mid.offsetLeft, Math.min(p.x, mid.offsetLeft + mid.offsetWidth - w))
+  const y = p.docked || !mid ? p.y : Math.max(mid.offsetTop, Math.min(p.y, mid.offsetTop + mid.offsetHeight - h))
   return x === p.x && y === p.y && w === p.w && h === p.h ? p : { ...p, x, y, w, h }
 }
-/** Largest size while resizing: to the column's right / bottom edge from where a floating PFD sits (docked: the column). */
+/** Largest size while resizing: capped by both hard limits and the column bounds. */
 function pfdMax(p: PfdPos, el: HTMLElement | null) {
   const mid = stageMid(el)
-  if (!mid || !mid.offsetWidth || !mid.offsetHeight) return { w: Infinity, h: Infinity }
-  return p.docked ? { w: mid.offsetWidth, h: mid.offsetHeight } : { w: mid.offsetLeft + mid.offsetWidth - p.x, h: mid.offsetTop + mid.offsetHeight - p.y }
+  if (p.shape === 'circle') {
+    const colD = mid?.offsetWidth && mid?.offsetHeight ? Math.min(mid.offsetWidth, mid.offsetHeight) : CIRCLE_MAX
+    const d = Math.max(CIRCLE_MIN, Math.min(CIRCLE_MAX, colD))
+    return { w: d, h: d }
+  }
+  if (!mid || !mid.offsetWidth || !mid.offsetHeight) return { w: PFD_MAX.w, h: PFD_MAX.h }
+  return p.docked
+    ? { w: Math.min(PFD_MAX.w, mid.offsetWidth), h: Math.min(PFD_MAX.h, mid.offsetHeight) }
+    : { w: Math.min(PFD_MAX.w, mid.offsetLeft + mid.offsetWidth - p.x), h: Math.min(PFD_MAX.h, mid.offsetTop + mid.offsetHeight - p.y) }
 }
 
 export default function PFD() {
   const cv = useRef<HTMLCanvasElement>(null)
   const root = useRef<HTMLDivElement>(null)
-  const [pos, setPos] = useState<PfdPos>(() => { try { return JSON.parse(localStorage.getItem('pfd') ?? '') } catch { return { x: 268, y: 10, w: 340, h: 250, docked: true, shape: 'square' } } })
-  const shape: PfdShape = pos.shape === 'circle' ? 'circle' : 'square'
+  const [pos, setPos] = useState<PfdPos>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('pfd') ?? '')
+      if (saved && typeof saved.w === 'number' && typeof saved.h === 'number') {
+        return { ...DEFAULT_PFD, ...saved, shape: saved.shape === 'square' ? 'square' : 'circle' }
+      }
+    } catch { /* ignore */ }
+    return DEFAULT_PFD
+  })
+  const shape: PfdShape = pos.shape === 'square' ? 'square' : 'circle'
+  const locked = !!pos.locked
   const shapeRef = useRef<PfdShape>(shape); shapeRef.current = shape
   const [show3d, setShow3d] = useState(true)
   const vclass = useV((s) => s.vclass)
@@ -342,34 +460,78 @@ export default function PFD() {
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [pos.docked])
+  }, [pos.docked, shape])
   usePfdCanvas(cv, shapeRef)
   const startDrag = (e: React.PointerEvent, resize = false) => {
+    if (locked || (e.target as HTMLElement).closest('button')) return
+    e.preventDefault()
     // docked, the PFD sits in the layout: start floating from where it is on screen
-    const el = (e.currentTarget as HTMLElement).closest('.pfd') as HTMLElement
-    const sx = e.clientX, sy = e.clientY, p0 = pos.docked && !resize ? { ...pos, x: el.offsetLeft, y: el.offsetTop } : { ...pos }
-    // docked = bottom-anchored, so the grip is top-right and dragging up makes it taller
-    const dh = (ev: PointerEvent) => (p0.docked ? sy - ev.clientY : ev.clientY - sy)
+    const el = root.current!
+    const sx = e.clientX, sy = e.clientY
+    const p0: PfdPos = pos.docked && !resize ? { ...pos, x: el.offsetLeft, y: el.offsetTop } : { ...pos }
     const max = pfdMax(p0, el)
-    const move = (ev: PointerEvent) => setPos(resize ? { ...p0, w: Math.max(PFD_MIN.w, Math.min(max.w, p0.w + ev.clientX - sx)), h: Math.max(PFD_MIN.h, Math.min(max.h, p0.h + dh(ev))) } : fitPfd({ ...p0, docked: false, x: p0.x + ev.clientX - sx, y: p0.y + ev.clientY - sy }, el))
+    const dh = (ev: PointerEvent) => (p0.docked ? sy - ev.clientY : ev.clientY - sy)
+    const move = (ev: PointerEvent) => {
+      if (resize) {
+        if (shape === 'circle') {
+          const delta = Math.max(ev.clientX - sx, dh(ev))
+          const d = Math.max(CIRCLE_MIN, Math.min(max.w, Math.min(p0.w, p0.h) + delta))
+          setPos(fitPfd({ ...p0, w: d, h: d, shape: 'circle' }, el))
+        } else {
+          const w = Math.max(PFD_MIN.w, Math.min(max.w, p0.w + ev.clientX - sx))
+          const h = Math.max(PFD_MIN.h, Math.min(max.h, p0.h + dh(ev)))
+          setPos(fitPfd({ ...p0, w, h, shape: 'square' }, el))
+        }
+      } else {
+        setPos(fitPfd({ ...p0, docked: false, x: p0.x + ev.clientX - sx, y: p0.y + ev.clientY - sy }, el))
+      }
+    }
     const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up)
   }
-  const dia = Math.max(220, Math.min(pos.w, pos.h))
+  const toggleShape = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    const nextShape: PfdShape = shape === 'circle' ? 'square' : 'circle'
+    setPos((p) => fitPfd(
+      nextShape === 'circle'
+        ? { ...p, shape: 'circle', w: Math.min(p.w, p.h), h: Math.min(p.w, p.h) }
+        : { ...p, shape: 'square', w: Math.max(320, p.w), h: Math.max(230, p.h) },
+      root.current,
+    ))
+  }
+  const toggleLock = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    setPos((p) => ({ ...p, locked: !p.locked }))
+  }
+  const dia = Math.max(CIRCLE_MIN, Math.min(CIRCLE_MAX, Math.min(pos.w, pos.h)))
   const style = shape === 'circle'
     ? (pos.docked ? { width: dia, height: dia } : { left: pos.x, top: pos.y, width: dia, height: dia })
     : (pos.docked ? { width: pos.w, height: pos.h } : { left: pos.x, top: pos.y, width: pos.w, height: pos.h })
   return (
-    <div ref={root} className={cls('pfd glass', pos.docked && 'docked', shape === 'circle' && 'circle')} style={style} onDoubleClick={() => setPos({ ...pos, docked: true })}>
+    <div
+      ref={root}
+      className={cls('pfd glass', pos.docked && 'docked', shape === 'circle' && 'circle', locked && 'locked')}
+      style={style}
+      onPointerDown={(e) => startDrag(e)}
+      onDoubleClick={() => { if (!locked) setPos({ ...pos, docked: true }) }}
+      title={locked ? 'HUD is pinned (click Pin to unlock)' : 'Drag to move · double-click to dock'}
+    >
       <canvas ref={cv} />
-      <div className="pfd-handle" onPointerDown={(e) => startDrag(e)} data-tip="Drag to float · double-click to dock" />
-      <div className="pfd-tools">
-        <button className="btn xs" onClick={() => setPos({ ...pos, shape: shape === 'circle' ? 'square' : 'circle' })} data-tip={shape === 'circle' ? 'Square HUD' : 'Circle HUD'} aria-label={shape === 'circle' ? 'Switch to square HUD' : 'Switch to circle HUD'}>{shape === 'circle' ? <Square size={12} /> : <Circle size={12} />}</button>
+      <div className="pfd-tools" onPointerDown={(e) => e.stopPropagation()}>
+        <button className="btn xs" onClick={toggleShape} data-tip={shape === 'circle' ? 'Square HUD' : 'Circle HUD'} aria-label={shape === 'circle' ? 'Switch to square HUD' : 'Switch to circle HUD'}>{shape === 'circle' ? <Square size={12} /> : <Circle size={12} />}</button>
         {shape === 'square' && <button className="btn xs" onClick={() => setShow3d(!show3d)} data-tip="3D model" aria-label="3D model" aria-pressed={show3d}><Box size={12} /></button>}
-        <button className="btn xs" onClick={() => setPos({ ...pos, docked: !pos.docked })} data-tip={pos.docked ? 'Float' : 'Dock'}>{pos.docked ? <PinOff size={12} /> : <Pin size={12} />}</button>
+        <button className={cls('btn xs', locked && 'active')} onClick={toggleLock} data-tip={locked ? 'Unlock position & size' : 'Lock position & size'} aria-label={locked ? 'Unlock HUD' : 'Lock HUD'} aria-pressed={locked}>{locked ? <Pin size={12} /> : <PinOff size={12} />}</button>
       </div>
-      {shape === 'square' && show3d && vclass && <div className="pfd-3d"><Suspense fallback={null}><VehicleModel3D vclass={vclass} camera={[0, 1.4, 3.6]} /></Suspense></div>}
-      <div onPointerDown={(e) => { e.stopPropagation(); startDrag(e, true) }} style={{ position: 'absolute', right: 0, ...(pos.docked ? { top: 0 } : { bottom: 0 }), width: 14, height: 14, cursor: pos.docked ? 'nesw-resize' : 'nwse-resize', zIndex: 3 }} />
+      {shape === 'square' && show3d && vclass && <div className="pfd-3d" onPointerDown={(e) => e.stopPropagation()}><Suspense fallback={null}><VehicleModel3D vclass={vclass} camera={[0, 1.4, 3.6]} /></Suspense></div>}
+      {!locked && (
+        <div
+          className={cls('pfd-resize', pos.docked ? 'top' : 'bot', shape === 'circle' && 'on-circle')}
+          onPointerDown={(e) => { e.stopPropagation(); startDrag(e, true) }}
+          role="separator"
+          aria-label="Resize HUD"
+          data-tip="Drag to resize"
+        />
+      )}
     </div>
   )
 }

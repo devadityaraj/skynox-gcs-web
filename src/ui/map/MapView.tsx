@@ -43,8 +43,10 @@ export default function MapView() {
     const v = gcs.active
     const m = createMap(el.current!, { center: v?.state.pos.valid ? [v.state.pos.lon, v.state.pos.lat] : [78.9629, 20.5937], zoom: v?.state.pos.valid ? 16 : 4, base: s.map, units: s.units })
     m.on('load', () => { addOverlays(m); setReady(true) })
-    // the canvas reaches up under the glass top bar (flight.css): keep centring and follow in the visible part
-    m.setPadding({ top: -el.current!.offsetTop, bottom: 0, left: 0, right: 0 })
+    // the canvas reaches under the glass top and bottom bars (flight.css): keep centring and follow in the visible part
+    const padTop = Math.max(0, -el.current!.offsetTop)
+    const padBottom = Math.max(0, el.current!.getBoundingClientRect().bottom - el.current!.parentElement!.getBoundingClientRect().bottom)
+    m.setPadding({ top: padTop, bottom: padBottom, left: 0, right: 0 })
     map.current = m
     const release = claimMapRef(m)
     attachFirstFixJump(m) // centre on the vehicle the first time it gets a position; disposed by m.remove()
@@ -151,17 +153,6 @@ export default function MapView() {
   return (
     <div className="map-wrap">
       <div ref={el} className="map" />
-      <button
-        type="button"
-        className={cls('map-follow-pill', settings.follow && 'on')}
-        aria-pressed={settings.follow}
-        onClick={toggleFollow}
-        title={settings.follow ? 'Following vehicle — click to unlock' : 'Jump to vehicle and follow as it moves'}
-      >
-        <Navigation size={14} aria-hidden />
-        <span>{settings.follow ? 'Following' : 'Follow'}</span>
-        {settings.follow && <i className="map-follow-dot" aria-hidden />}
-      </button>
       <div className="map-tools glass frosted flat">
         <Button size="sm" iconOnly tip="Map layers" tipPos="left" onClick={() => setLayerMenu(!layerMenu)} active={layerMenu}><Layers size={16} /></Button>
         <Button size="sm" iconOnly tip="Follow vehicle" tipPos="left" active={settings.follow} onClick={toggleFollow}><Navigation size={16} /></Button>

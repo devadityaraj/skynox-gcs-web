@@ -236,6 +236,130 @@ tr[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 .modal-body { padding: var(--space-4) var(--space-5); overflow: auto; }
 .modal-foot { padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); display: flex; gap: var(--space-2); justify-content: flex-end; }
 
+/* Liquid Glass floating sheet variant for Health / Diagnostics / Preflight / Logs */
+.backdrop.lg-backdrop {
+  top: var(--bar-top-h);
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 18px 22px 22px;
+}
+.modal.lg-glass {
+  --lg-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(247, 249, 252, 0.70) 100%);
+  --lg-bar-bg: rgba(255, 255, 255, 0.36);
+  --lg-card-bg: rgba(255, 255, 255, 0.70);
+  --lg-card-hover: rgba(255, 255, 255, 0.84);
+  --lg-border: rgba(255, 255, 255, 0.72);
+  --lg-divider: rgba(15, 23, 42, 0.10);
+  --lg-specular: rgba(255, 255, 255, 0.92);
+  --lg-shadow: 0 28px 80px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(15, 23, 42, 0.10);
+  --lg-pill-border: color-mix(in srgb, var(--accent) 28%, rgba(255, 255, 255, 0.9));
+  --lg-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.94), color-mix(in srgb, var(--accent-soft) 88%, rgba(255, 255, 255, 0.8)));
+  --lg-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 3px 10px rgba(15, 23, 42, 0.10);
+
+  max-height: calc(100vh - var(--bar-top-h) - 40px);
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid var(--lg-border);
+  background: var(--lg-bg);
+  box-shadow: var(--lg-shadow), inset 0 1px 0 var(--lg-specular);
+  backdrop-filter: blur(34px) saturate(175%);
+  -webkit-backdrop-filter: blur(34px) saturate(175%);
+}
+:root[data-theme='night'] .modal.lg-glass {
+  --lg-bg: linear-gradient(155deg, rgba(16, 20, 30, 0.78) 0%, rgba(10, 13, 20, 0.72) 100%);
+  --lg-bar-bg: rgba(255, 255, 255, 0.035);
+  --lg-card-bg: rgba(24, 30, 44, 0.68);
+  --lg-card-hover: rgba(32, 40, 58, 0.78);
+  --lg-border: rgba(255, 255, 255, 0.16);
+  --lg-divider: rgba(255, 255, 255, 0.10);
+  --lg-specular: rgba(255, 255, 255, 0.24);
+  --lg-shadow: 0 32px 90px rgba(0, 0, 0, 0.65), 0 6px 20px rgba(0, 0, 0, 0.4);
+  --lg-pill-border: rgba(255, 255, 255, 0.30);
+  --lg-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.20), rgba(96, 165, 250, 0.14));
+  --lg-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.modal.lg-glass .cc-nav-item {
+  border-radius: 12px;
+  border: 1px solid transparent;
+}
+.modal.lg-glass .cc-nav-item:hover {
+  background: color-mix(in srgb, var(--lg-card-bg) 72%, transparent);
+  border-color: var(--lg-border);
+  box-shadow: inset 0 1px 0 var(--lg-specular);
+  color: var(--text);
+}
+.modal.lg-glass .cc-nav-item.on {
+  background: var(--lg-pill-bg);
+  border-color: var(--lg-pill-border);
+  box-shadow: var(--lg-pill-shadow);
+  color: var(--accent);
+}
+:root[data-theme='night'] .modal.lg-glass .cc-nav-item.on { color: #ffffff; }
+.modal.lg-glass .modal-head {
+  background: color-mix(in srgb, var(--lg-bar-bg) 80%, transparent);
+  border-bottom-color: var(--lg-divider);
+}
+.modal.lg-glass .modal-head > svg { color: var(--accent); flex: none; }
+.modal.lg-glass .modal-foot {
+  background: color-mix(in srgb, var(--lg-bar-bg) 70%, transparent);
+  border-top-color: var(--lg-divider);
+}
+.modal.lg-glass .card {
+  background: var(--lg-card-bg);
+  border: 1px solid var(--lg-border);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 var(--lg-specular), 0 6px 20px rgba(0, 0, 0, 0.08);
+}
+.modal.lg-glass .card .card {
+  background: color-mix(in srgb, var(--lg-card-bg) 86%, transparent);
+  box-shadow: inset 0 1px 0 var(--lg-specular), 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+.modal.lg-glass .btn:not(.primary, .danger, .ghost, .solid, .active) {
+  background: var(--lg-card-bg);
+  border-color: var(--lg-border);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 var(--lg-specular), 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.modal.lg-glass .btn:not(.primary, .danger, .ghost, .solid, .active):hover:not(:disabled) {
+  background: var(--lg-card-hover);
+  border-color: var(--lg-pill-border);
+}
+.modal.lg-glass .btn.primary,
+.modal.lg-glass .btn.danger,
+.modal.lg-glass .btn.active { border-radius: 999px; }
+.modal.lg-glass .input,
+.modal.lg-glass select.input {
+  background: color-mix(in srgb, var(--lg-card-bg) 88%, transparent);
+  border-color: var(--lg-divider);
+  border-radius: 10px;
+}
+.modal.lg-glass .tbl th {
+  background: color-mix(in srgb, var(--lg-card-bg) 92%, transparent);
+  border-bottom-color: var(--lg-divider);
+}
+.modal.lg-glass .tbl td { border-bottom-color: var(--lg-divider); }
+:root[data-transparency='reduced'] .modal.lg-glass {
+  background: var(--panel);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: var(--border);
+}
+:root[data-transparency='reduced'] .modal.lg-glass .card { background: var(--panel); border-color: var(--border); }
+@media (prefers-reduced-transparency: reduce) {
+  .modal.lg-glass {
+    background: var(--panel);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: var(--border);
+  }
+  .modal.lg-glass .card { background: var(--panel); border-color: var(--border); }
+}
+@media (max-width: 900px) {
+  .backdrop.lg-backdrop { padding: 8px; }
+  .modal.lg-glass { border-radius: 18px; max-height: calc(100vh - var(--bar-top-h) - 16px); }
+}
+
 /* ---------- tooltip: white, level 1, 400 ms delay ---------- */
 [data-tip] { position: relative; }
 [data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); font: 400 calc(var(--font-size) * var(--text-scale, 1) * .92)/1.4 var(--font); text-transform: none; letter-spacing: normal; white-space: pre; max-width: 320px; z-index: 2000; pointer-events: none; box-shadow: var(--shadow-1); animation: tipin 120ms ease-out 400ms both; }
@@ -244,13 +368,92 @@ tr[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 [data-tip-pos='bottom']:hover::after, [data-tip-pos='bottom']:focus-visible::after { bottom: auto; top: calc(100% + 8px); }
 [data-tip-pos='left']:hover::after, [data-tip-pos='left']:focus-visible::after { left: auto; right: calc(100% + 10px); bottom: auto; top: 50%; transform: translateY(-50%); }
 
-/* ---------- maplibre overrides ---------- */
-.maplibregl-ctrl-group { background: var(--panel-strong) !important; border: 1px solid var(--border) !important; border-radius: var(--radius) !important; box-shadow: var(--shadow-1) !important; }
-.maplibregl-ctrl button:not(:disabled):hover, .maplibregl-ctrl button:not(:disabled):active { background-color: var(--panel-sunk); }
-.maplibregl-ctrl-group button + button { border-top-color: var(--border) !important; }
-.maplibregl-ctrl-scale { background: var(--panel) !important; color: var(--text) !important; border-color: var(--text-dim) !important; }
-.maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--panel) 70%, transparent) !important; color: var(--text-dim) !important; font-size: .85em; }
+/* ---------- maplibre overrides (Liquid Glass theme) ---------- */
+.maplibregl-ctrl-group {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.64), rgba(244, 247, 252, 0.50)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 24px rgba(15, 23, 42, 0.16) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  overflow: hidden;
+}
+.maplibregl-ctrl-group button {
+  background: transparent !important;
+  transition: background var(--t);
+}
+.maplibregl-ctrl button:not(:disabled):hover,
+.maplibregl-ctrl button:not(:disabled):active {
+  background-color: rgba(255, 255, 255, 0.55) !important;
+}
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid rgba(15, 23, 42, 0.10) !important;
+}
+.maplibregl-ctrl-scale {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.64), rgba(244, 247, 252, 0.50)) !important;
+  color: var(--text) !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  border-bottom: 2px solid color-mix(in srgb, var(--text) 65%, transparent) !important;
+  border-radius: 999px !important;
+  padding: 2px 9px !important;
+  font-family: var(--mono) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 6px 18px rgba(15, 23, 42, 0.14) !important;
+  backdrop-filter: blur(20px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
+}
+.maplibregl-ctrl-attrib {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.58), rgba(244, 247, 252, 0.44)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.65) !important;
+  border-radius: 999px !important;
+  color: var(--text-dim) !important;
+  font-size: .82em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 14px rgba(15, 23, 42, 0.12) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+}
 .maplibregl-ctrl-attrib a { color: var(--text-dim) !important; }
+:root[data-theme='night'] .maplibregl-ctrl-group {
+  background: linear-gradient(180deg, rgba(22, 26, 36, 0.72), rgba(12, 15, 22, 0.62)) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 28px rgba(0, 0, 0, 0.48) !important;
+}
+:root[data-theme='night'] .maplibregl-ctrl-group button + button {
+  border-top-color: rgba(255, 255, 255, 0.14) !important;
+}
+:root[data-theme='night'] .maplibregl-ctrl button:not(:disabled):hover,
+:root[data-theme='night'] .maplibregl-ctrl button:not(:disabled):active {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+}
+:root[data-theme='night'] .maplibregl-ctrl-scale {
+  background: linear-gradient(180deg, rgba(22, 26, 36, 0.72), rgba(12, 15, 22, 0.62)) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.70) !important;
+  color: var(--text) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 8px 22px rgba(0, 0, 0, 0.45) !important;
+}
+:root[data-theme='night'] .maplibregl-ctrl-attrib {
+  background: linear-gradient(180deg, rgba(22, 26, 36, 0.66), rgba(12, 15, 22, 0.56)) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 18px rgba(0, 0, 0, 0.40) !important;
+}
+:root[data-transparency='reduced'] :is(.maplibregl-ctrl-group, .maplibregl-ctrl-scale, .maplibregl-ctrl-attrib) {
+  background: var(--panel) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: var(--border) !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .maplibregl-ctrl-group, .maplibregl-ctrl-scale, .maplibregl-ctrl-attrib {
+    background: var(--panel) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: var(--border) !important;
+  }
+}
 .maplibregl-popup-content { background: var(--panel-strong) !important; color: var(--text); border: 1px solid var(--border); border-radius: var(--radius) !important; padding: var(--space-2) !important; box-shadow: var(--shadow-1) !important; }
 .maplibregl-popup-tip { border-top-color: var(--panel-strong) !important; border-bottom-color: var(--panel-strong) !important; }
 /* Night: MapLibre's control icons are dark SVG data URIs; invert them so they read on the dark control panels

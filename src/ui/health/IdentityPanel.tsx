@@ -32,7 +32,7 @@ export default function IdentityPanel() {
   const pdf = async () => { if (!r) return; const out = `${(await paths()).reports}/fc-report-${new Date(r.time).toISOString().slice(0, 19).replace(/[:T]/g, '-')}.pdf`; await files.pdf(identityReportHtml(r), out); toast('ok', 'Report saved', out); files.show(out) }
   const conf = (r && CONF[r.authenticity.confidence]) ?? ST.unknown
   return (
-    <Modal title="Flight Controller Identity & Health" icon={<Fingerprint size={18} />} wide onClose={close}
+    <Modal title="Flight Controller Identity & Health" icon={<Fingerprint size={18} />} wide glass onClose={close}
       footer={<><Button icon={<Stethoscope size={14} />} disabled={!v} onClick={() => { useApp.getState().open('identity', false); useApp.getState().open('diagnostics') }} tip="Diagnose problems and apply fixes">Diagnose & fix</Button><Button icon={<RefreshCw size={14} />} busy={busy} disabled={!v} onClick={() => run()}>Refresh</Button><Button icon={<Microscope size={14} />} disabled={!v || busy} onClick={() => run(true)} tip="Samples live sensor behaviour for 6 s (keep the vehicle still)">Deep check</Button><Button icon={<FileDown size={14} />} disabled={!r} onClick={() => saveAs('fc-report.json', JSON.stringify(r, null, 2))}>JSON</Button><Button variant="primary" icon={<FileText size={14} />} disabled={!r} onClick={pdf}>PDF report</Button></>}>
       {!v ? <Empty icon={<Fingerprint size={30} />} title="No vehicle connected">Connect a flight controller to identify it.</Empty>
         : !r && err ? <ErrorState title="Could not build the identity report" onRetry={() => run()}>{err}</ErrorState>

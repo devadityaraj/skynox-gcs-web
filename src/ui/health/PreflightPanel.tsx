@@ -27,7 +27,7 @@ export default function PreflightPanel() {
   const verdict = res?.overall === 'green' ? 'GO' : res?.overall === 'amber' ? 'GO WITH CAUTION' : 'NO-GO'
   const Verdict = ICON[res?.overall ?? 'red']
   return (
-    <Modal title="Smart Preflight Check" icon={<ClipboardCheck size={18} />} width={820} onClose={close}
+    <Modal title="Smart Preflight Check" icon={<ClipboardCheck size={18} />} width={820} glass onClose={close}
       footer={<><Button onClick={() => { close(); useApp.getState().openCC('pro') }}>Custom checklist</Button><Button icon={<Stethoscope size={14} />} onClick={() => { close(); useApp.getState().open('diagnostics') }}>Diagnose & fix</Button><div className="grow" /><Button onClick={close}>Close</Button>{v && !armed && <CmdButton cmd="vehicle.arm" variant={res?.overall === 'red' ? 'danger' : 'primary'} label={res?.overall === 'red' ? 'Arm anyway…' : 'Arm'} />}</>}>
       {!v ? <Empty icon={<ClipboardCheck size={30} />} title="No vehicle connected">Connect a vehicle to run the go / no-go check.</Empty>
         : !res ? <div className="col" aria-busy="true"><Skeleton h={72} />{[0, 1, 2, 3, 4].map((k) => <Skeleton key={k} h={36} />)}</div> : (

@@ -5,7 +5,7 @@ import LogsPage from './LogsPage'
 
 export default function LogsPanel() {
   return (
-    <Modal title="Logs & Analysis" icon={<FileDown size={18} />} wide onClose={() => useApp.getState().open('logs', false)}>
+    <Modal title="Logs & Analysis" icon={<FileDown size={18} />} wide glass onClose={() => useApp.getState().open('logs', false)}>
       <LogsPage />
     </Modal>
   )

@@ -144,12 +144,12 @@ export const fade = () => ({ duration: animConfig().off ? 0 : 0.16, ease: 'easeO
 
 /** Dialog rendered in a portal on document.body, so it always covers the whole window (even when opened inside the
  *  Control Center); Esc closes only the topmost dialog (dialogStack). */
-export function Modal({ title, onClose, children, footer, width = 720, icon, wide }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; width?: number | string; icon?: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, footer, width = 720, icon, wide, glass }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; width?: number | string; icon?: ReactNode; wide?: boolean; glass?: boolean }) {
   useDialog(onClose)
   const titleId = useId()
   return createPortal(
-    <motion.div className="backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade()} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <motion.div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} style={{ width: wide ? 'min(1500px, 96vw)' : width, maxWidth: '96vw' }}
+    <motion.div className={cls('backdrop', glass && 'lg-backdrop')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade()} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <motion.div className={cls('modal', glass && 'lg-glass')} role="dialog" aria-modal="true" aria-labelledby={titleId} style={{ width: wide ? 'min(1500px, 96vw)' : width, maxWidth: '96vw' }}
         initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={fade()}>
         <div className="modal-head">{icon}<h2 className="grow" id={titleId}>{title}</h2><Button variant="ghost" size="sm" iconOnly onClick={onClose} aria-label="Close"><X size={16} /></Button></div>
         <div className="modal-body">{children}</div>

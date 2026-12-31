@@ -135,7 +135,7 @@ function ResetTools() {
 export default function DiagnosticsPanel() {
   const close = () => useApp.getState().open('diagnostics', false)
   return (
-    <Modal title="FC diagnostics & fix" icon={<Stethoscope size={18} />} width={860} onClose={close}
+    <Modal title="FC diagnostics & fix" icon={<Stethoscope size={18} />} width={860} glass onClose={close}
       footer={<><Button onClick={() => { close(); useApp.getState().open('preflight') }}>Preflight checklist</Button><Button onClick={() => { close(); useApp.getState().open('identity') }}>Health report</Button><div className="grow" /><Button onClick={close}>Close</Button></>}>
       <div className="col" style={{ gap: 14 }}>
         <MavDiagnostics />

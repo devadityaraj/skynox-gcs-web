@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Power, PowerOff, PlaneTakeoff, PlaneLanding, Home, Pause, Play, OctagonX, Gauge, ArrowUpDown, MapPinned, Orbit, RotateCcw, ClipboardCheck, Hand, ToggleRight, Umbrella, Camera, Move3d, PackageOpen, Anchor, Lightbulb, Volume2, ChevronDown, Ban, Stethoscope, Plug, Gamepad2 } from 'lucide-react'
+import { Power, PowerOff, PlaneTakeoff, PlaneLanding, Home, Pause, Play, OctagonX, Gauge, ArrowUpDown, MapPinned, Orbit, RotateCcw, ClipboardCheck, Hand, ToggleRight, Umbrella, Camera, Move3d, PackageOpen, Anchor, Lightbulb, Volume2, ChevronDown, Ban, Stethoscope, Plug } from 'lucide-react'
 import { CmdButton, HoldButton, cls } from '../components/ui'
 import { bus } from '../state/commands'
 import { gcs, promptDialog, toast, useApp } from '../state/app'
@@ -29,13 +29,13 @@ function Group({ title, children, defaultOpen = true, count, rail }: { title: st
   )
 }
 
-/** Shown instead of a wall of disabled buttons when nothing is connected. */
+/** Compact connect prompt when no vehicle is connected. */
 function NoVehicle({ rail }: { rail: boolean }) {
   return (
-    <div className="lp-empty" data-tip={rail ? 'No vehicle connected — controls activate when a flight controller connects.' : undefined}>
-      <Plug size={16} />
-      <div className="grow"><b>No vehicle connected</b><span>Controls activate when a flight controller connects.</span></div>
-      <button className="btn sm primary" onClick={() => useApp.getState().open('connect')}>Connect</button>
+    <div className="lp-empty" data-tip={rail ? 'No vehicle connected' : undefined}>
+      <Plug size={15} aria-hidden />
+      <b className="grow">No vehicle</b>
+      <button className="btn xs primary" onClick={() => useApp.getState().open('connect')}>Connect</button>
     </div>
   )
 }
@@ -45,8 +45,8 @@ export default function LeftPanel() {
   const armed = useV((s) => s.armed) ?? false
   const vclass = useV((s) => s.vclass)
   const killAvail = useV(() => bus.availability('vehicle.motorKill'), { hz: 2 })
+  const forceDisarmAvail = useV(() => bus.availability('vehicle.forceDisarm'), { hz: 2 })
   const expert = mode === 'expert', beginner = mode === 'beginner'
-  const flying = vclass && !['rover', 'boat', 'tracker'].includes(vclass)
   const v = useActiveVehicle()
   const rail = useRail()
   // the arm state lives only here since it left the top bar: a badge on the collapsed header, beside the Arm button when open
@@ -56,19 +56,18 @@ export default function LeftPanel() {
   return (
     // E-STOP is pinned under the collapsed header: emergency stop never hides behind the collapse
     <div className="side left" role="region" aria-label="Vehicle controls">
-    <SidePanel id="vehicle" side="left" label="Vehicle controls" icon={<Gamepad2 size={16} />} badge={armTag} pinned={estop(true)} className="lp">
+    <SidePanel id="vehicle" side="left" label="Vehicle controls" badge={armTag} pinned={estop(true)} className="lp">
         {!v && <NoVehicle rail={rail} />}
         {v && <div className="lp-armstate">{armTag}</div>}
         {!armed ? <CmdButton cmd="vehicle.arm" icon={<Power size={16} />} variant="primary" className="lp-arm" label="Arm motors" /> : <CmdButton cmd="vehicle.disarm" icon={<PowerOff size={16} />} className="lp-arm disarm" label="Disarm" />}
         <div className="ctl-grid">
-          {flying ? (
-            <CmdButton cmd="vehicle.takeoff" icon={<PlaneTakeoff size={15} />} label="Takeoff" args={async () => {
-              const r = await promptDialog({ title: 'Takeoff', message: 'The vehicle will arm (if needed) and climb to this altitude above home.', fields: [{ key: 'altitude', label: 'Altitude', type: 'number', value: 10, unit: 'm' }] })
-              return r ? { altitude: r.altitude } : null
-            }} />
-          ) : <CmdButton cmd="vehicle.setMode" icon={<Play size={15} />} label="Auto" args={{ mode: 'auto' }} />}
+          <CmdButton cmd="vehicle.takeoff" icon={<PlaneTakeoff size={15} />} label="Takeoff" args={async () => {
+            const r = await promptDialog({ title: 'Takeoff', message: 'The vehicle will arm (if needed) and climb to this altitude above home.', fields: [{ key: 'altitude', label: 'Altitude', type: 'number', value: 10, unit: 'm' }] })
+            return r ? { altitude: r.altitude } : null
+          }} />
           <CmdButton cmd="vehicle.land" icon={<PlaneLanding size={15} />} label="Land" />
           <CmdButton cmd="vehicle.rtl" icon={<Home size={15} />} label="RTL" />
+          <CmdButton cmd="vehicle.setMode" icon={<Play size={15} />} label="Auto" args={{ mode: 'auto' }} />
           <CmdButton cmd="vehicle.pause" icon={<Pause size={15} />} label="Pause" tip="Pause / brake: hold position" />
           <CmdButton cmd="vehicle.resume" icon={<Play size={15} />} label="Continue" />
         </div>
@@ -87,7 +86,15 @@ export default function LeftPanel() {
           </Group>
         )}
         <Group title="Safety" defaultOpen={!beginner} rail={rail}>
-          <CmdButton cmd="vehicle.forceDisarm" icon={<Ban size={15} />} label="Force disarm" variant="danger" className="solid" />
+          <HoldButton
+            className="danger solid"
+            onConfirm={() => run('vehicle.forceDisarm', {}, true)}
+            disabled={forceDisarmAvail !== true}
+            icon={<Ban size={15} />}
+            tip={forceDisarmAvail === true ? 'Hold to force disarm immediately (bypasses safety checks)' : `Force disarm unavailable: ${forceDisarmAvail || 'no vehicle connected'}`}
+          >
+            Force disarm
+          </HoldButton>
           <CmdButton cmd="vehicle.reboot" icon={<RotateCcw size={15} />} label="Reboot FC" />
           <button className="btn" onClick={() => useApp.getState().open('diagnostics')} data-tip="Find flight-controller problems and fix them (also reboot / factory reset)"><Stethoscope size={15} /><span className="btn-label">Diagnose</span></button>
           <button className="btn" onClick={() => useApp.getState().open('preflight')} data-tip="Go / no-go preflight checklist"><ClipboardCheck size={15} /><span className="btn-label">Preflight</span></button>
