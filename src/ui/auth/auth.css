@@ -1,0 +1,498 @@
+/* Minimal Liquid Glass aesthetic for Skynox GCS (Beta Version) — Login & Welcome */
+
+.sx-auth-root {
+  position: fixed;
+  inset: 0;
+  z-index: 15000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #070b14;
+  color: #f8fafc;
+  font-family: var(--font, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+  overflow: hidden;
+  user-select: text;
+}
+
+/* Soft drifting ambient light orbs (no grids, no radar, no scanlines) */
+.sx-liquid-bg {
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+  overflow: hidden;
+  filter: blur(88px);
+  opacity: 0.9;
+}
+.sx-orb {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+.sx-orb-1 {
+  width: 52vw;
+  height: 52vw;
+  max-width: 720px;
+  max-height: 720px;
+  top: -12%;
+  left: -6%;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.42), rgba(37, 99, 235, 0.08) 65%, transparent 78%);
+  animation: sx-drift-1 22s ease-in-out infinite alternate;
+}
+.sx-orb-2 {
+  width: 48vw;
+  height: 48vw;
+  max-width: 680px;
+  max-height: 680px;
+  bottom: -14%;
+  right: -6%;
+  background: radial-gradient(circle, rgba(125, 211, 252, 0.30), rgba(56, 189, 248, 0.06) 65%, transparent 78%);
+  animation: sx-drift-2 26s ease-in-out infinite alternate;
+}
+.sx-orb-3 {
+  width: 34vw;
+  height: 34vw;
+  max-width: 480px;
+  max-height: 480px;
+  top: 42%;
+  left: 42%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.22), transparent 72%);
+  animation: sx-drift-3 19s ease-in-out infinite alternate;
+}
+
+@keyframes sx-drift-1 {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(8%, 10%) scale(1.08); }
+}
+@keyframes sx-drift-2 {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(-10%, -8%) scale(1.1); }
+}
+@keyframes sx-drift-3 {
+  from { transform: translate(-50%, -50%) scale(0.95); }
+  to { transform: translate(-44%, -58%) scale(1.12); }
+}
+
+/* Subtle vignette for depth */
+.sx-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, transparent 32%, rgba(2, 6, 16, 0.52) 100%);
+  pointer-events: none;
+}
+
+/* Shared Liquid Glass material */
+.sx-glass-panel {
+  position: relative;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.08) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(42px) saturate(185%);
+  -webkit-backdrop-filter: blur(42px) saturate(185%);
+}
+
+/* Soft glass top specular sheen */
+.sx-glass-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(120% 60% at 20% 0%, rgba(255, 255, 255, 0.16), transparent 55%);
+  pointer-events: none;
+}
+
+/* ================= LOGIN CARD ================= */
+.sx-login-wrap {
+  position: relative;
+  z-index: 2;
+  width: min(392px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.sx-login-card {
+  width: 100%;
+  padding: 40px 32px 34px;
+  border-radius: 30px;
+}
+
+.sx-logo-tile {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 20px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.sx-logo-tile img {
+  width: 68%;
+  height: 68%;
+  filter: brightness(0) invert(1);
+}
+
+.sx-login-head {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.sx-login-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sx-login-title {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  color: rgba(255, 255, 255, 0.96);
+}
+.sx-beta-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+.sx-login-sub {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: rgba(226, 232, 240, 0.66);
+  letter-spacing: -0.005em;
+}
+
+.sx-field {
+  margin-bottom: 14px;
+}
+.sx-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.sx-input-ico {
+  position: absolute;
+  left: 16px;
+  color: rgba(255, 255, 255, 0.48);
+  pointer-events: none;
+  display: flex;
+}
+.sx-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 44px 0 44px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+  font-size: 14px;
+  letter-spacing: -0.005em;
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+.sx-input::placeholder { color: rgba(255, 255, 255, 0.38); }
+.sx-input:hover { background: rgba(255, 255, 255, 0.10); }
+.sx-input:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.46);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.10);
+}
+.sx-eye-btn {
+  position: absolute;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.52);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: color 150ms ease, background 150ms ease;
+}
+.sx-eye-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.10); }
+
+.sx-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(252, 165, 165, 0.28);
+}
+
+.sx-submit {
+  width: 100%;
+  height: 48px;
+  margin-top: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #0b1220;
+  cursor: pointer;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(226, 232, 240, 0.88));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 1);
+  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+.sx-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+.sx-submit:active:not(:disabled) { transform: translateY(0); }
+.sx-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.sx-login-foot {
+  font-size: 11.5px;
+  color: rgba(226, 232, 240, 0.42);
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.sx-spin { animation: sx-rotate 0.9s linear infinite; }
+@keyframes sx-rotate { to { transform: rotate(360deg); } }
+
+/* ================= MINIMAL LIQUID GLASS WELCOME ================= */
+.sx-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  background: #060a12;
+  color: #f8fafc;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  overflow: hidden;
+  font-family: var(--font, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+}
+
+.sx-welcome-top {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-ghost-pill {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.sx-ghost-pill:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.30);
+  color: #fff;
+}
+
+.sx-welcome-stage {
+  position: relative;
+  z-index: 3;
+  width: min(680px, 100%);
+  text-align: center;
+}
+
+.sx-w-eyebrow {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.62);
+  margin-bottom: 18px;
+}
+
+.sx-w-display {
+  margin: 0;
+  font-size: clamp(34px, 6vw, 62px);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  background: linear-gradient(180deg, #ffffff 10%, rgba(226, 232, 240, 0.72) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.sx-w-sub {
+  margin: 18px auto 0;
+  max-width: 480px;
+  font-size: clamp(15px, 1.9vw, 17.5px);
+  line-height: 1.6;
+  color: rgba(226, 232, 240, 0.68);
+  font-weight: 400;
+}
+
+.sx-w-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 26px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.94);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.sx-w-emblem {
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 24px;
+  border-radius: 24px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.07));
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+}
+.sx-w-emblem img {
+  width: 66%;
+  height: 66%;
+  filter: brightness(0) invert(1);
+}
+
+.sx-w-card {
+  width: min(500px, 100%);
+  margin: 0 auto;
+  padding: 44px 36px 36px;
+  border-radius: 34px;
+}
+
+.sx-w-actions {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.sx-w-cta {
+  height: 48px;
+  padding: 0 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(226, 232, 240, 0.88));
+  color: #0b1220;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 #fff;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.sx-w-cta:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.36), inset 0 1px 0 #fff;
+}
+
+.sx-w-link {
+  border: none;
+  background: transparent;
+  color: rgba(226, 232, 240, 0.56);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 999px;
+  transition: color 150ms ease;
+}
+.sx-w-link:hover { color: rgba(255, 255, 255, 0.92); }
+
+.sx-w-timeline {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.sx-w-dot {
+  width: 28px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.sx-w-dot i {
+  display: block;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: inherit;
+  transition: width 120ms linear;
+}
+
+/* Top bar compact beta badge (matching Liquid Glass pill) */
+.tb-beta-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.16));
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 3px rgba(0, 0, 0, 0.08);
+  margin-left: 6px;
+  white-space: nowrap;
+}
+:root[data-theme='night'] .tb-beta-badge {
+  color: rgba(255, 255, 255, 0.82);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 4px rgba(0, 0, 0, 0.35);
+}

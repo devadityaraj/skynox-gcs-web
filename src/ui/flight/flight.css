@@ -1,0 +1,548 @@
+/* shell sizes: the bars, the side columns and everything floating near them (toasts, PTT pill, map tools) derive from these */
+/* on :root (not .stage) because the toasts are portalled to <body> and must clear the modes column and map tools */
+:root { --bar-top-h: 48px; --bar-bottom-h: 132px; --stage-gap: 10px; --side-left-w: 248px; --side-right-w: 200px; --map-tools-w: 40px; }
+/* below 1440 px wide (same query as useRail) both side panels become icon rails */
+@media (max-width: 1439px) { :root { --side-left-w: 80px; --side-right-w: 80px; } }
+.app { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; background: var(--bg); }
+/* the map canvas reaches up under the glass top bar; the stage itself stays put (its overlays keep their offsets). Nothing
+   else escapes visibly: the top and bottom bars (z 20) cover the stage's edges and .app clips at the window */
+.stage { position: relative; overflow: visible; }
+.stage .map-wrap > .map { top: calc(-1 * var(--bar-top-h)); }
+/* flight UI over the map: left panel | centre (PFD docks bottom-left) | modes panel; transparent to clicks except the panels */
+.stage-ui { position: absolute; inset: 0; z-index: 10; display: grid; grid-template-columns: var(--side-left-w) minmax(0, 1fr) var(--side-right-w); grid-template-rows: minmax(0, 1fr); gap: var(--stage-gap); padding: var(--stage-gap); pointer-events: none; }
+.stage-ui > .side.left { grid-column: 1; } .stage-ui > .side.right { grid-column: 3; }
+.stage-mid { grid-column: 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; }
+.map-wrap { position: absolute; inset: 0; }
+.map { position: absolute; inset: 0; }
+
+/* top bar: brand | Fly · Plan · Setup · Analyse · Expert | connection indicator, settings menu */
+.topbar { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); background: var(--bg-elev); border-bottom: 1px solid var(--border); z-index: 20; height: var(--bar-top-h); min-width: 0; overflow: hidden; }
+.topbar > * { flex-shrink: 0; }
+/* glass (tokens glass-*): the top bar, the flight side panels and the map tools over the map, see-through by default
+   (Settings → Panel transparency, glass.ts: 35 % panel fill, 8 px blur, a mild backdrop scrim), so the map stays clearly
+   visible. Legibility comes from the text, not from a dense fill: the stronger on-glass shades, a panel-coloured halo on
+   every label, icon and see-through button (text keeps AA against its halo: tests/ui-glass.test.ts), and opaque local
+   scrims behind the panel headers. Buttons and mode cards add no second opaque layer (glass-btn-*: a faint tint and a
+   1px border); Arm (primary), the solid emergency controls (E-STOP, Force disarm), active controls, the current mode and
+   Disarm keep their solid fills. Soft fills (badges, the current-mode row) are opaque (--glass-accent-soft / -crit-soft).
+   Solid again with Settings → Reduce transparency or prefers-reduced-transparency.
+   The fill and the blur live on ::before: backdrop-filter on the element itself would make it the containing block of
+   the position: fixed anchored tooltips inside it, which the bars' overflow then clips. --glass-s (0…1, glass.ts) is the
+   scrim and halo strength: 0 at ≥ 85 % opacity, full halo colour from 70 % down. */
+.frosted {
+  position: relative; isolation: isolate; background: transparent; border-color: var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-1);
+  --glass-halo-c: color-mix(in srgb, var(--panel) calc(min(1, var(--glass-s, 0) * 4) * 100%), transparent);
+  /* an opaque 1 px ring around every glyph (8 unblurred offsets), then a soft fade: the text is measured against the ring */
+  --glass-halo: 1px 0 0 var(--glass-halo-c), -1px 0 0 var(--glass-halo-c), 0 1px 0 var(--glass-halo-c), 0 -1px 0 var(--glass-halo-c), 1px 1px 0 var(--glass-halo-c), -1px -1px 0 var(--glass-halo-c), 1px -1px 0 var(--glass-halo-c), -1px 1px 0 var(--glass-halo-c), 0 0 3px var(--glass-halo-c), 0 0 5px var(--glass-halo-c);
+  --gbtn-bg: var(--glass-btn-bg); --gbtn-hover: var(--glass-btn-hover); --gbtn-border: var(--glass-btn-border);
+  text-shadow: var(--glass-halo);
+  --text-dim: var(--glass-text-dim); --accent: var(--glass-accent); --ok-text: var(--glass-ok-text); --warn-text: var(--glass-warn-text); --crit-text: var(--glass-crit-text); --info-text: var(--glass-info-text);
+  --accent-soft: var(--glass-accent-soft); --crit-soft: var(--glass-crit-soft);
+}
+.frosted::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: color-mix(in srgb, var(--panel) calc(var(--glass-alpha, 0.35) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4) contrast(calc(1 - 0.3 * var(--glass-s, 0))) brightness(calc(1 + 0.12 * var(--glass-s, 0) * var(--glass-scrim-dir, 1)));
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.4) contrast(calc(1 - 0.3 * var(--glass-s, 0))) brightness(calc(1 + 0.12 * var(--glass-s, 0) * var(--glass-scrim-dir, 1)));
+}
+/* see-through without its own blur layer (the map tools): the blur layers stay the top bar and the two side panels */
+.frosted.flat::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.topbar.frosted { box-shadow: inset 0 -1px 0 var(--glass-highlight); }
+/* see-through controls: a faint tint and a visible border, label and icon haloed (the UA stylesheet gives buttons
+   text-shadow: none, so they take the halo explicitly; the solid ones turn it off again below) */
+.frosted button { text-shadow: inherit; }
+.frosted .btn:not(.primary, .solid, .active, .current, .disarm) { --b: var(--gbtn-bg); border-color: var(--gbtn-border); }
+.frosted .btn:not(.primary, .solid, .active, .current, .disarm):is(:hover, :active):not(:disabled) { --b: var(--gbtn-hover); }
+.frosted .btn.ghost:not(.active) { border-color: transparent; }
+.frosted .btn.danger:not(.solid) { border-color: var(--crit); }
+.frosted .tb-conn { background: var(--gbtn-bg); border-color: var(--gbtn-border); }
+.topbar.frosted .tb-tab { font-weight: 600; } /* heavier strokes read better over imagery */
+.frosted .tb-conn:hover { background: var(--gbtn-hover); }
+.frosted :is(.btn:not(.primary, .solid, .active, .current, .disarm), .sp-head, .lp-head, .tb-conn, .tb-tab) .lucide { filter: drop-shadow(1px 0 0 var(--glass-halo-c)) drop-shadow(-1px 0 0 var(--glass-halo-c)) drop-shadow(0 1px 0 var(--glass-halo-c)) drop-shadow(0 -1px 0 var(--glass-halo-c)); }
+/* the solid controls keep their own fill and no halo */
+.frosted :is(.btn.primary, .btn.solid, .btn.active, .mode-btn.current, .lp-arm.disarm) { text-shadow: none; }
+/* opaque local scrims behind the small header text */
+.frosted :is(.sp-head, .lp-head) { background: color-mix(in srgb, var(--panel) 85%, transparent); border-radius: var(--radius-sm); }
+/* top-bar nav pills: sleek Liquid Glass-on-Liquid Glass capsules (replaces heavy 85% rectangular slabs) */
+.topbar.frosted .tb-tabs {
+  background: color-mix(in srgb, var(--panel) 42%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 55%, rgba(255, 255, 255, 0.35));
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08), inset 0 -1px 0 color-mix(in srgb, var(--glass-highlight) 70%, transparent), 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+:root[data-theme='night'] .topbar.frosted .tb-tabs {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.38), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.32);
+}
+.topbar.frosted .tb-tab {
+  font-weight: 600;
+  text-shadow: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+.topbar.frosted .tb-tab .lucide { filter: none; }
+.topbar.frosted .tb-tab:hover:not(.on) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.24));
+  border-color: rgba(255, 255, 255, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+:root[data-theme='night'] .topbar.frosted .tb-tab:hover:not(.on) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06));
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.topbar.frosted .tb-tab.on {
+  color: var(--glass-accent);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), color-mix(in srgb, var(--accent-soft) 92%, rgba(255, 255, 255, 0.7)));
+  border-color: color-mix(in srgb, var(--accent) 28%, rgba(255, 255, 255, 0.85));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 color-mix(in srgb, var(--accent) 12%, transparent),
+    0 4px 14px rgba(15, 23, 42, 0.14),
+    0 1px 2px rgba(15, 23, 42, 0.08);
+}
+:root[data-theme='night'] .topbar.frosted .tb-tab.on {
+  color: #ffffff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(96, 165, 250, 0.16) 100%);
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(96, 165, 250, 0.24),
+    0 4px 16px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(96, 165, 250, 0.18);
+}
+.topbar.frosted .tb-conn {
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 85%, transparent), 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+:root[data-theme='night'] .topbar.frosted .tb-conn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.05));
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 10px rgba(0, 0, 0, 0.36);
+}
+/* Reduce transparency (and the system preference) override the slider: solid panels, solid buttons, no halo */
+:root[data-transparency='reduced'] .frosted { text-shadow: none; --glass-halo: none; --glass-halo-c: transparent; --gbtn-bg: var(--btn-bg); --gbtn-hover: var(--btn-bg-hover); --gbtn-border: var(--btn-border); }
+:root[data-transparency='reduced'] .frosted::before { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce) {
+  .frosted { text-shadow: none; --glass-halo: none; --glass-halo-c: transparent; --gbtn-bg: var(--btn-bg); --gbtn-hover: var(--btn-bg-hover); --gbtn-border: var(--btn-border); }
+  .frosted::before { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+.topbar > .grow { flex-shrink: 1; }
+.brand { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; font-size: 1.08em; padding-right: var(--space-3); margin-right: var(--space-1); white-space: nowrap; }
+/* tabs: floating Liquid Glass segmented pill dock with elevated active capsule */
+.tb-tabs { display: flex; align-items: center; align-self: center; gap: 3px; padding: 3px; height: 36px; border-radius: 999px; background: var(--panel-sunk); border: 1px solid var(--border); }
+.tb-tab { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 13px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--text-dim); font-weight: 550; font-size: .95em; cursor: pointer; white-space: nowrap; transition: color var(--t), border-color var(--t), background var(--t), box-shadow var(--t), transform var(--t); }
+.tb-tab > .lucide { width: 16px; height: 16px; }
+.tb-tab:hover { color: var(--text); background: var(--panel); border-color: var(--border); }
+.tb-tab.on { color: var(--accent); background: var(--panel); border-color: var(--border-strong); box-shadow: var(--shadow-card); }
+.tb-tab:active { transform: scale(0.97); }
+.tb-tab:focus-visible { outline-offset: 2px; }
+/* the label already says it: tooltips only once the labels collapse to icons */
+.tb-tab[data-tip]:hover::after, .tb-tab[data-tip]:focus-visible::after { display: none; }
+@media (max-width: 1279px) {
+  .tb-tab { padding: 0 10px; }
+  .tb-tab-label { display: none; }
+  .tb-tab[data-tip]:hover::after, .tb-tab[data-tip]:focus-visible::after { display: block; }
+}
+@media (max-width: 1099px) { .brand-name { display: none; } }
+/* connection indicator: Liquid Glass pill with status dot + link name */
+.tb-conn { --tone: var(--text-faint); display: inline-flex; align-items: center; gap: var(--space-2); height: 34px; max-width: 280px; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: 999px; background: var(--panel); color: var(--text); cursor: pointer; transition: background var(--t), border-color var(--t), box-shadow var(--t); }
+.tb-conn:hover { background: var(--panel-sunk); border-color: var(--border-strong); }
+.tb-conn.tone-ok { --tone: var(--ok); } .tb-conn.tone-warn { --tone: var(--warn); } .tb-conn.tone-crit { --tone: var(--crit); }
+.tb-conn > .dot { color: var(--tone); }
+.tb-conn > .lucide { color: var(--text-dim); }
+.tb-conn-name { font-size: .92em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tb-conn-state { font-size: .85em; font-weight: 600; white-space: nowrap; }
+.tb-conn.tone-warn .tb-conn-state { color: var(--warn-text); } .tb-conn.tone-crit .tb-conn-state { color: var(--crit-text); }
+.tb-menu { display: flex; flex-direction: column; }
+.tb-menu button { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text); cursor: pointer; text-align: left; }
+.tb-menu button:hover { background: var(--panel-sunk); }
+.tb-menu button > .lucide { color: var(--text-dim); }
+.tb-menu kbd { font-family: var(--mono); font-size: .85em; color: var(--text-dim); }
+
+/* the bars clip their overflow, so their tooltips are drawn fixed and anchored to the hovered item (like .side below):
+   under the item in the top bar, above it in the status strip; the connection indicator's tip is right-aligned to it */
+@supports (anchor-name: --a) {
+  :is(.topbar, .status-strip) [data-tip]:is(:hover, :focus-visible) { anchor-name: --bar-tip; }
+  :is(.topbar, .status-strip) [data-tip]:not([data-tip-pos='left']):is(:hover, :focus-visible)::after { position: fixed; position-anchor: --bar-tip; left: anchor(center); right: auto; }
+  .topbar [data-tip]:not([data-tip-pos='left']):is(:hover, :focus-visible)::after { top: calc(anchor(bottom) + 8px); bottom: auto; }
+  .status-strip [data-tip]:not([data-tip-pos='left']):is(:hover, :focus-visible)::after { bottom: calc(anchor(top) + 8px); top: auto; }
+  .topbar .tb-conn[data-tip]:is(:hover, :focus-visible)::after { left: auto; right: anchor(right); transform: none; } /* same specificity as above, wins by order */
+}
+
+/* status strip (top of the bottom bar): the vehicle status chips; auto-compaction levels set by useFitBar() */
+/* status strip (statusModel.ts): calm by default. 8 px rhythm, 28 px chips, groups split by a hairline. A normal chip is
+   quiet (icon + short value, no tint, no label); warn / crit add their label and a tint. All detail is in each chip's
+   tooltip (hover or keyboard focus) and aria-label. Compaction (useFitBar, c1…c4) only tightens and shortens: no chip is
+   hidden except the clock at the very last level (its time is also in the OS clock) */
+.status-strip { display: flex; align-items: center; gap: 0; height: 36px; flex: none; padding: 0 var(--space-1); border-bottom: 1px solid var(--border); min-width: 0; overflow: hidden; }
+.status-strip > * { flex-shrink: 0; }
+/* the left groups fill and, at the very narrowest, clip: the right group (timer, clock, alerts) never does */
+.status-strip > .ss-left { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.ss-group { display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); }
+.ss-group:empty { display: none; }
+.ss-group + .ss-group { box-shadow: inset 1px 0 0 var(--border); }
+.status-strip .tb-item { height: 28px; padding: 0 var(--space-2) 0 2px; gap: 6px; }
+.status-strip .tb-stack { flex-direction: row; align-items: baseline; gap: 6px; }
+.status-strip .chip-ico { min-width: 24px; width: auto; height: 24px; border-radius: 7px; }
+.status-strip .chip-link { padding: 0 2px; } /* heartbeat dot + signal bars are wider than one icon */
+.status-strip .chip.quiet { background: transparent; border-color: transparent; }
+.status-strip .chip.quiet .chip-ico { background: transparent; }
+.status-strip .chip.quiet .k { display: none; }
+.status-strip .chip.quiet .v { font-weight: 600; }
+.status-strip.c1 .ss-group { padding: 0 6px; gap: 2px; }
+.status-strip.c1 .tb-item { padding-right: 6px; gap: 4px; }
+.status-strip.c2 .chip .k { display: none; } /* abnormal chips keep their colour and value; the label is in aria-label and tooltip */
+.status-strip.c2 .chip-ellipsis { max-width: 110px; }
+.status-strip.c3 .ss-group { padding: 0 4px; }
+.status-strip.c3 .chip-ico { width: 18px; }
+.status-strip.c3 .chip-ellipsis { max-width: 80px; }
+.status-strip.c4 .tb-clock { display: none; }
+.status-strip.c4 .tb-item .v { font-size: .92em; }
+/* the brand mark is the same in both themes (logo-bg / logo-fg) */
+.brand-logo { width: 28px; height: 28px; flex: none; border-radius: 26%; background: var(--logo-bg); display: grid; place-items: center; overflow: hidden; }
+.brand-wings { width: 80%; height: 80%; background: var(--logo-fg); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+.brand-full { display: block; background: var(--text); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+.tb-item { display: flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: var(--radius); border: 1px solid transparent; cursor: default; min-width: 0; transition: background var(--t), border-color var(--t); }
+.tb-item:hover { background: var(--btn-bg); border-color: var(--border); }
+.tb-item.clickable { cursor: pointer; }
+.tb-item .k { font-size: .77em; color: var(--text-dim); text-transform: uppercase; letter-spacing: .08em; line-height: 1; }
+.tb-item .v { font-family: var(--mono); font-weight: 650; font-size: 1em; line-height: 1.25; white-space: nowrap; }
+.tb-stack { display: flex; flex-direction: column; }
+.sigbars { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; }
+.sigbars i { width: 3px; background: var(--text-faint); border-radius: 1px; transition: background var(--t), height var(--t); }
+.sigbars i.on { background: currentColor; }
+.batt-ico { position: relative; width: 26px; height: 13px; border: 1.5px solid currentColor; border-radius: 3px; }
+.batt-ico::after { content: ''; position: absolute; right: -4px; top: 3px; width: 2px; height: 5px; background: currentColor; border-radius: 0 1px 1px 0; }
+.batt-ico > i { position: absolute; left: 1px; top: 1px; bottom: 1px; border-radius: 1px; background: currentColor; transition: width 600ms ease; }
+.hb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); transition: transform 120ms, opacity 400ms; }
+.hb-dot.beat { transform: scale(1.7); }
+
+/* side panels */
+/* .side columns live in .stage-ui; each panel scrolls on its own */
+.side { position: relative; z-index: 10; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.side > * { pointer-events: auto; }
+.panel { padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 0; border-radius: 20px; }
+.panel-title { display: flex; align-items: center; gap: 6px; font-size: .85em; color: var(--text-dim); text-transform: uppercase; letter-spacing: .1em; font-weight: 600; }
+/* collapsible side panels (SidePanel.tsx): a slim header; the body folds with grid rows (--t ease-out, no bounce) and the
+   transparent column shows the map underneath, so nothing else moves */
+.panel.sp { gap: 0; max-height: 100%; }
+.sp-head { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; color: var(--text-dim); }
+.sp-name { flex: 1; min-width: 0; font-size: .85em; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-summary { display: flex; align-items: center; gap: var(--space-2); margin-top: 6px; min-width: 0; }
+.sp-toggle { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-dim); cursor: pointer; transition: background var(--t), color var(--t); }
+.sp-toggle:hover { background: var(--panel-sunk); color: var(--text); }
+.sp-chev { transition: transform var(--t); }
+.sp.open .sp-chev { transform: rotate(180deg); }
+.sp-body { display: grid; grid-template-rows: 1fr; flex: 0 1 auto; min-height: 0; transition: grid-template-rows 200ms var(--ease); }
+.sp.closed .sp-body { grid-template-rows: 0fr; }
+.sp-inner { min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-2); }
+.sp.closed .sp-inner { overflow: hidden; }
+.sp-badge { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 10px; border-radius: 999px; font-size: .82em; font-weight: 600; letter-spacing: .04em; background: var(--panel-sunk); color: var(--text-dim); }
+.sp-badge.armed { background: var(--crit-soft); color: var(--crit-text); font-weight: 700; }
+.sp-badge.mode { background: var(--accent-soft); color: var(--accent-hover); }
+.mode-now { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: 7px 12px; border-radius: 999px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 22%, rgba(255, 255, 255, 0.55)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6); flex: none; }
+.mode-now b { color: var(--accent-hover); font-size: 1.15em; font-weight: 700; letter-spacing: .02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-armstate { display: flex; justify-content: center; }
+.lp-estop-pinned { flex: 1; min-width: 0; }
+.ctl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ctl-grid .btn { min-height: 40px; padding: 6px 8px; font-size: .96em; justify-content: flex-start; }
+.ctl-grid .wide { grid-column: span 2; }
+.mode-list { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; padding-right: 2px; }
+.mode-btn { position: relative; text-align: left; justify-content: flex-start !important; min-height: 42px !important; font-size: 1.04em !important; font-weight: 650 !important; }
+.mode-btn.current { border-color: var(--accent) !important; color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset !important; }
+.mode-btn.current::before { content: ''; position: absolute; left: 6px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--accent); }
+.mode-btn.current { padding-left: 18px !important; }
+/* tooltips inside the scrolling side panels are anchored to the button and drawn fixed, so the panel's scroll box can't clip them */
+@supports (anchor-name: --a) {
+  .side [data-tip]:hover { anchor-name: --side-tip; }
+  .side [data-tip]:hover::after { position: fixed; position-anchor: --side-tip; top: anchor(center); bottom: auto; transform: translateY(-50%); }
+  .side.left [data-tip]:hover::after { left: calc(anchor(right) + 10px); right: auto; }
+  .side.right [data-tip]:hover::after { left: auto; right: calc(anchor(left) + 10px); }
+}
+/* icon rails (< 1440 px): icon over a short label, one column; every control stays in place */
+.stage.rail .side .panel { padding: 8px 5px; }
+.stage.rail .sp-name, .stage.rail .lp-count, .stage.rail .lp-empty .grow, .stage.rail .rail-hide { display: none; }
+/* rail header: icon, summary badge and chevron stacked; the badge keeps mode / arm state visible when collapsed */
+.stage.rail .sp-head, .stage.rail .sp-summary { flex-direction: column; align-items: stretch; gap: 4px; }
+.stage.rail .sp-head { align-items: center; }
+.stage.rail .sp-badge { font-size: .72em; padding: 2px 4px; letter-spacing: 0; text-align: center; }
+.stage.rail .mode-now { justify-content: center; padding: 6px 4px; }
+.stage.rail .mode-now b { font-size: .85em; }
+.stage.rail .lp .ctl-grid { grid-template-columns: minmax(0, 1fr); }
+.stage.rail .side .btn { flex-direction: column; justify-content: center !important; gap: 2px; padding: 5px 2px !important; min-height: 44px; font-size: .85em !important; letter-spacing: 0; line-height: 1.15; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+.stage.rail .lp .btn-label { max-width: 100%; }
+.stage.rail .lp-empty { flex-direction: column; gap: 6px; padding: 8px 4px; }
+.stage.rail .lp-head { justify-content: center; gap: 2px; padding: 6px 0; font-size: .85em; letter-spacing: 0; }
+.stage.rail .lp-head .grow { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage.rail .side .mode-btn { min-height: 36px !important; font-weight: 600 !important; }
+.stage.rail .side .mode-btn.current { padding-top: 12px !important; }
+.stage.rail .mode-btn.current::before { left: 50%; top: 4px; margin: 0 0 0 -3px; }
+
+/* bottom bar: rounded Liquid Glass quick-launch buttons matching top navbar */
+.bottombar { display: flex; flex-direction: column; background: color-mix(in srgb, var(--panel-strong) 92%, transparent); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); border-top: 1px solid var(--border); box-shadow: inset 0 1px 0 var(--glass-highlight); z-index: 20; height: var(--bar-bottom-h); }
+.bb-main { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 10px; padding: 8px 12px; }
+.console { flex: 1; min-width: 0; overflow-y: auto; font-family: var(--mono); font-size: .92em; padding: 6px 12px; background: var(--input-bg); border: 1px solid var(--border); border-radius: 14px; user-select: text; }
+.console .line { display: flex; gap: 8px; padding: 1px 0; white-space: pre-wrap; }
+.console .t { color: var(--text-dim); flex: none; }
+.console .src { color: var(--text-dim); flex: none; width: 34px; }
+.sev-0, .sev-1, .sev-2 { color: var(--crit-text); font-weight: 700; }
+.sev-3 { color: var(--crit-text); }
+.sev-4 { color: var(--warn-text); }
+.sev-5 { color: var(--info-text); }
+.sev-6 { color: var(--text); }
+.sev-7 { color: var(--text-dim); }
+.bottombar { min-width: 0; overflow: hidden; }
+.bb-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: clamp(256px, 28vw, 390px); flex: none; }
+/* 2 rows of 3 in the 96 px bar: rounded Liquid Glass pills */
+.bb-buttons .btn { justify-content: flex-start; gap: 6px; padding: 2px 12px; font-size: .88em; font-weight: 550; min-height: 0; min-width: 0; border-radius: 14px; border-color: color-mix(in srgb, var(--border-strong) 70%, rgba(255, 255, 255, 0.5)); box-shadow: inset 0 1px 0 var(--glass-highlight), 0 2px 6px rgba(15, 23, 42, 0.06); }
+.bb-buttons .btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 32%, var(--border-strong)); box-shadow: inset 0 1px 0 var(--glass-highlight), 0 4px 10px rgba(15, 23, 42, 0.10); }
+.bb-buttons .btn > svg { flex: none; }
+
+/* PFD: docked = in flow at the bottom of .stage-mid (bottom-left of the map); floating = absolute in .stage-ui */
+.pfd { position: absolute; z-index: 9; width: 340px; height: 250px; overflow: hidden; padding: 0; pointer-events: auto; border-radius: 18px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.55); border: 1px solid rgba(255, 255, 255, 0.45); }
+.pfd.circle { border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.55); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.30), inset 0 1px 2px rgba(255, 255, 255, 0.72); }
+.pfd.circle .pfd-tools { right: 50%; top: 8px; transform: translateX(50%); opacity: 0.9; }
+.pfd.circle.docked .pfd-tools { right: 50%; }
+.pfd.docked { position: relative; flex: none; max-width: 100%; max-height: 100%; }
+/* docked, the PFD grows up and right, so its resize grip is top-right and the tools step left of it */
+.pfd.docked .pfd-tools { right: 18px; }
+.pfd canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* the 3D model sits in the top-left corner, over the blank left end of the heading tape (its ticks are clipped 60 px in)
+   and above the speed tape (starts 44 px down), so it covers no reading: tapes, VS readout and tape labels stay clear */
+.pfd .pfd-3d { position: absolute; left: 4px; top: 2px; width: 56px; height: 40px; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--panel) 60%, transparent); border: 1px solid var(--border); }
+.pfd-handle { position: absolute; left: 0; right: 0; top: 0; height: 22px; cursor: move; z-index: 2; }
+.pfd-tools { position: absolute; right: 4px; top: 4px; z-index: 3; display: flex; gap: 3px; opacity: 0.75; transition: opacity var(--t); }
+.pfd-tools .btn.xs { border-radius: 999px; background: color-mix(in srgb, var(--panel) 78%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.55); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14); }
+.pfd:hover .pfd-tools { opacity: 1; }
+
+/* Floating Follow vehicle Liquid Glass pill on the map */
+.map-follow-pill {
+  position: absolute;
+  right: calc(var(--side-right-w) + 3 * var(--stage-gap) + var(--map-tools-w));
+  top: var(--stage-gap);
+  z-index: 9;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(244, 247, 252, 0.72));
+  color: var(--text);
+  font-size: .92em;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  backdrop-filter: blur(22px) saturate(1.7);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 6px 18px rgba(15, 23, 42, 0.18);
+  transition: transform var(--t), box-shadow var(--t), background var(--t), border-color var(--t), color var(--t);
+}
+.map-follow-pill:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 #fff, 0 8px 22px rgba(15, 23, 42, 0.24); }
+.map-follow-pill.on {
+  color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 95%, #fff), var(--accent-hover));
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 20px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+:root[data-theme='night'] .map-follow-pill:not(.on) {
+  background: linear-gradient(180deg, rgba(22, 26, 36, 0.84), rgba(14, 17, 24, 0.76));
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #f8fafc;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+.map-follow-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; animation: pulse 1.6s ease-in-out infinite; }
+
+/* map widgets: sleek rounded vertical Liquid Glass capsule */
+/* tools: one vertical group just left of the modes column; the layer menu opens just left of the tools */
+.map-tools { position: absolute; right: calc(var(--side-right-w) + 2 * var(--stage-gap)); top: var(--stage-gap); width: var(--map-tools-w); z-index: 8; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 5px; border-radius: 999px; }
+.map-tools .btn { border-radius: 50%; }
+.map-layer-menu { position: absolute; right: calc(var(--side-right-w) + 3 * var(--stage-gap) + var(--map-tools-w)); top: calc(var(--stage-gap) + 46px); z-index: 9; padding: 10px; display: flex; flex-direction: column; gap: 5px; width: 196px; border-radius: 18px; }
+.map-hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 9; padding: 7px 8px 7px 14px; display: flex; gap: 8px; align-items: center; font-size: 12.5px; }
+.map-measure { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 9; padding: 7px 14px; font-size: 14px; }
+.map-ctx { position: absolute; z-index: 30; padding: 4px; display: flex; flex-direction: column; min-width: 230px; transform: translate(6px, 6px); }
+.map-ctx button { display: flex; align-items: center; gap: 9px; background: none; border: none; text-align: left; padding: 7px 10px; border-radius: 8px; cursor: pointer; color: var(--text); }
+.map-ctx button:hover { background: var(--btn-bg-hover); }
+.map-ctx button:disabled { opacity: .45; cursor: not-allowed; background: none; }
+.veh-marker { position: relative; width: 40px; height: 40px; cursor: pointer; }
+.veh-arrow { filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--text) 35%, transparent)); will-change: transform; }
+.veh-ring { position: absolute; inset: 4px; border-radius: 50%; border: 2px solid var(--map-vehicle); opacity: 0; }
+.veh-marker.active .veh-ring { animation: ring 2.2s ease-out infinite; }
+.veh-marker.stale { filter: grayscale(1); opacity: .55; }
+.veh-marker:not(.active) .veh-arrow path { fill: var(--text-faint); }
+@keyframes ring { from { transform: scale(.6); opacity: .8; } to { transform: scale(2.2); opacity: 0; } }
+.veh-label { position: absolute; left: 36px; top: 10px; font: 600 11px var(--mono); color: var(--text); background: var(--panel); border: 1px solid var(--border); padding: 1px 6px; border-radius: 6px; white-space: nowrap; pointer-events: none; }
+.home-marker { width: 24px; height: 24px; border-radius: 6px; background: var(--map-home); color: var(--text-inverse); font-weight: 900; display: grid; place-items: center; border: 2px solid var(--panel); box-shadow: var(--shadow-1); cursor: grab; font-size: 13px; }
+.home-marker:not(.maplibregl-marker-draggable) { cursor: default; }
+.gcs-marker { position: relative; width: 18px; height: 18px; }
+.gcs-dot { position: absolute; inset: 3px; border-radius: 50%; background: var(--map-gcs); border: 2px solid var(--panel); box-shadow: var(--shadow-1); }
+.gcs-acc { position: absolute; inset: -14px; border-radius: 50%; background: color-mix(in srgb, var(--map-gcs) 18%, transparent); animation: pulse 2.4s infinite; }
+.gcs-line-label { font: 600 11px var(--mono); color: var(--text-inverse); background: var(--map-gcs); padding: 2px 7px; border-radius: 6px; white-space: nowrap; pointer-events: none; }
+
+/* PlanMap (Control Center Mission / Geofence tabs): toolbar top-left, chips top-centre, controls top-right, all by flex */
+.plan-map { position: relative; overflow: hidden; min-height: 360px; border-radius: var(--radius); border: 1px solid var(--border); }
+.pm-ui { position: absolute; inset: 0 0 auto 0; z-index: 8; display: flex; align-items: flex-start; gap: 8px; padding: 10px; pointer-events: none; }
+.pm-ui > * > * { pointer-events: auto; }
+.pm-side { flex: 1 1 0; display: flex; gap: 6px; align-items: flex-start; min-width: 0; }
+.pm-right { justify-content: flex-end; }
+.pm-chips { flex: 0 1 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.pm-chip { display: flex; gap: 8px; align-items: center; padding: 5px 6px 5px 12px; font-size: 12.5px; }
+.pm-chip.crit { color: var(--crit-text); }
+.pm-tools { display: flex; flex-direction: column; gap: 4px; padding: 5px; }
+.pm-layers { display: flex; flex-direction: column; gap: 5px; padding: 10px; width: 170px; }
+.pm-coords { font-size: 11px; color: var(--text); background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 1px 6px; border-radius: 4px; }
+.pm-coords:empty { display: none; }
+
+/* push-to-talk indicator */
+.ptt-pill { position: fixed; left: 50%; bottom: calc(var(--bar-bottom-h) + 18px); transform: translateX(-50%); z-index: 1600; display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; box-shadow: var(--shadow-1), 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); white-space: nowrap; pointer-events: none; }
+.ptt-dot { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--crit); color: var(--text-inverse); animation: pttpulse 1.1s ease-in-out infinite; }
+@keyframes pttpulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--crit) 55%, transparent); } 50% { box-shadow: 0 0 0 9px transparent; } }
+.ptt-spin { animation: pttspin 1s linear infinite; color: var(--accent); }
+@keyframes pttspin { to { transform: rotate(360deg); } }
+[data-motion="off"] .ptt-dot, [data-motion="off"] .ptt-spin { animation: none; }
+
+/* toasts */
+/* bottom-right stack just above the bottom bar, left of the modes column and the map tools; white, level 1, 3 px status edge */
+.toasts { position: fixed; right: calc(var(--side-right-w) + 3 * var(--stage-gap) + var(--map-tools-w)); bottom: calc(var(--bar-bottom-h) + 16px); z-index: 1500; display: flex; flex-direction: column; gap: 8px; width: 340px; max-width: calc(100vw - 32px); max-height: calc(100vh - var(--bar-top-h) - var(--bar-bottom-h) - 32px); overflow-y: auto; pointer-events: none; }
+.toast-more { pointer-events: auto; flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-left: 3px solid var(--crit); }
+.toast-more > svg { flex: none; }
+.toast-more .grow { justify-content: flex-start; }
+.toast { flex: none; pointer-events: auto; padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; background: var(--panel); border-left: 3px solid var(--info); }
+.toast > svg { flex: none; }
+.toast.ok { border-left-color: var(--ok); } .toast.warn { border-left-color: var(--warn); } .toast.crit { border-left-color: var(--crit); animation: shake .5s; }
+.toast .ttl { font-weight: 600; }
+.toast-act { margin-top: 8px; }
+.toast-x { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: -3px -4px 0 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-dim); cursor: pointer; transition: background var(--t), color var(--t); }
+.toast-x:hover { background: var(--btn-bg-hover); color: var(--text); }
+.tb-pop { position: fixed; z-index: 1400; padding: 10px; overflow: auto; box-shadow: var(--shadow-1); animation: popin 160ms var(--ease, ease-out) both; }
+.tb-pop.up { animation-name: popin-up; } /* opened above its anchor (status strip): rises instead of dropping */
+@keyframes popin { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes popin-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.toast .body { color: var(--text-dim); font-size: .92em; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toast .grow { min-width: 0; }
+
+/* status chips on map */
+.prearm-banner { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 8; padding: 6px 14px; display: flex; gap: 10px; align-items: center; max-width: 50%; font-size: .96em; }
+.link-lost { position: absolute; inset: 0; z-index: 7; pointer-events: none; display: grid; place-items: center; background: radial-gradient(circle, transparent 40%, color-mix(in srgb, var(--crit) 20%, transparent)); }
+.link-lost > div { padding: 14px 22px; font-weight: 700; letter-spacing: .12em; color: var(--crit-text); border-color: var(--crit); animation: pulse 1.2s infinite; }
+
+/* ---------- top bar status chips ---------- */
+.chip { --tone: var(--text-faint); gap: 8px; padding: 4px 10px 4px 5px; border-radius: var(--radius); background: color-mix(in srgb, var(--tone) 7%, transparent); border: 1px solid color-mix(in srgb, var(--tone) 18%, transparent); transition: background var(--t), border-color var(--t); }
+.chip.tone-ok { --tone: var(--ok); }
+.chip.tone-warn { --tone: var(--warn); }
+.chip.tone-crit { --tone: var(--crit); }
+.chip.tone-idle { --tone: var(--text-faint); background: transparent; border-color: transparent; }
+.chip.clickable:hover { background: color-mix(in srgb, var(--tone) 14%, var(--btn-bg)); border-color: color-mix(in srgb, var(--tone) 40%, var(--border)); } /* no lift transform: it would trap the fixed, anchored tooltip inside the clipped strip */
+.chip.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chip-ico { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 9px; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
+.chip.tone-idle .chip-ico { background: color-mix(in srgb, var(--text-faint) 12%, transparent); color: var(--text-dim); }
+.chip.tone-warn .chip-ico { color: var(--warn-text); } /* --warn on its own tint is under 3:1 in Light */
+.chip .k { font-size: .73em; letter-spacing: .09em; }
+.chip .v { font-size: .96em; color: var(--text); font-variant-numeric: tabular-nums; }
+.chip.tone-crit .v { color: var(--crit-text); } .chip.tone-warn .v { color: var(--warn-text); }
+.chip-ellipsis { display: inline-block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.chip-link { display: inline-flex; align-items: center; gap: 4px; }
+.chip-link .hb-dot { width: 6px; height: 6px; background: currentColor; }
+.chip .batt-ico { color: var(--tone); width: 20px; height: 11px; }
+.chip .batt-ico > i { max-width: 15px; }
+.pulse-soft { animation: pulsesoft 1.6s ease-in-out infinite; }
+@keyframes pulsesoft { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone, var(--crit)) 22%, transparent); } }
+[data-motion="off"] .pulse-soft { animation: none; }
+
+/* ---------- buttons: labels truncate instead of overflowing; calmer disabled look ---------- */
+.btn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.btn:disabled { opacity: 1; filter: none; color: color-mix(in srgb, var(--btn-text) 45%, transparent); box-shadow: none; background: color-mix(in srgb, var(--btn-bg) 55%, transparent); border-color: color-mix(in srgb, var(--btn-border) 60%, transparent); }
+.btn:disabled svg { opacity: .55; }
+.btn.primary:disabled, .btn.danger:disabled { --b: var(--btn-bg); color: color-mix(in srgb, var(--btn-text) 45%, transparent); }
+/* emergency controls (E-STOP, Force disarm, Parachute) are solid red when available. Unavailable they must stay easy to
+   find in both themes and at any panel transparency, yet read as disabled: an opaque panel backing (never the map
+   behind glass), a full red outline (≥ 3:1) and red text (≥ 4.5:1); no hover (the hover rules are :not(:disabled));
+   the tooltip says why. (Root cause of the earlier invisible disabled E-STOP: .btn:disabled sets `background` itself,
+   so a rule that only changed --b never showed.) Applies to the compact pinned E-STOP too. */
+.btn.danger.solid:disabled { background: var(--panel); border-color: var(--crit); color: var(--crit-text); cursor: not-allowed; }
+.btn.danger.solid:disabled svg { opacity: 1; }
+
+/* ---------- left control panel ---------- */
+.lp { overflow: hidden; padding: 10px 10px 12px; } /* never scrolls itself (its glass ::before would scroll away); .sp-inner scrolls */
+.lp .sp-inner { gap: 6px; }
+/* rounded Liquid Glass buttons across Fly side panels, matching the top navbar */
+.side.frosted .btn:not(.primary, .solid, .active, .current, .disarm) {
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 85%, transparent), 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+.side.frosted .btn.primary,
+.side.frosted .btn.danger.solid,
+.side.frosted .lp-arm {
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 12px rgba(15, 23, 42, 0.14);
+}
+.side.frosted :is(.sp-head, .lp-head) {
+  border-radius: 999px;
+  padding: 5px 10px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 80%, transparent);
+}
+.lp-empty { display: flex; align-items: center; gap: 9px; padding: 10px 11px; border-radius: 16px; background: color-mix(in srgb, var(--panel) 58%, transparent); border: 1px dashed color-mix(in srgb, var(--accent) 42%, transparent); color: var(--accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.lp-empty b { display: block; font-size: .92em; color: var(--text); }
+.lp-empty span { display: block; font-size: .81em; color: var(--text-dim); line-height: 1.3; }
+.lp-arm { width: 100%; min-height: 42px !important; font-weight: 750 !important; letter-spacing: .03em; border-radius: 999px !important; }
+.lp-arm.disarm { --b: color-mix(in srgb, var(--crit) 22%, var(--btn-bg)); border-color: var(--crit) !important; color: var(--crit-text); }
+.lp .ctl-grid { gap: 6px; }
+.lp .ctl-grid .btn { min-width: 0; min-height: 38px; padding: 6px 8px; gap: 5px; font-size: .85em; justify-content: flex-start; border-radius: 14px; }
+.lp .ctl-grid .btn > svg { flex: none; }
+.lp-group { border-top: 1px solid var(--border); padding-top: 4px; }
+.lp-head { display: flex; align-items: center; justify-content: flex-start; text-align: left; gap: 6px; width: 100%; background: none; border: 0; padding: 6px 2px; cursor: pointer; color: var(--text-dim); font-size: .85em; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; border-radius: var(--radius-sm); }
+.lp-head:hover { color: var(--text); }
+.lp-chev { transition: transform var(--t); transform: rotate(-90deg); }
+.lp-group.open .lp-chev { transform: none; }
+.lp-count { font-size: .91em; padding: 0 6px; border-radius: 999px; background: var(--btn-bg); color: var(--text-dim); letter-spacing: 0; }
+.lp-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 250ms var(--ease); }
+.lp-group.open .lp-body { grid-template-rows: 1fr; }
+.lp-body > .ctl-grid { overflow: hidden; min-height: 0; }
+.lp-group.open .lp-body > .ctl-grid { padding: 2px 0 4px; }
+[data-motion="off"] .lp-body, [data-motion="off"] .lp-chev { transition: none; }
+
+/* ---------- message console ---------- */
+.mc { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; position: relative; }
+.mc-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* the shared .tabs look (2 px accent underline), compacted for the bar */
+.mc-tabs.tabs { gap: 12px; }
+.mc-tabs.tabs button { padding: 2px 2px 3px; font-size: .85em; gap: 5px; }
+.mc-n { font-style: normal; font-size: .86em; font-weight: 800; min-width: 16px; padding: 0 4px; border-radius: 999px; text-align: center; color: var(--text-inverse); }
+.mc-n.warn { background: var(--warn-text); }
+.mc-n.crit { background: var(--crit); }
+.mc-icon { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-dim); cursor: pointer; }
+.mc-icon:hover { background: var(--btn-bg-hover); color: var(--text); }
+.mc-search { display: flex; align-items: center; gap: 5px; padding: 0 4px 0 8px; height: 24px; border-radius: var(--radius-sm); background: var(--input-bg); border: 1px solid var(--accent); color: var(--text-faint); }
+.mc-search:focus-within { box-shadow: 0 0 0 2px var(--accent); } /* the input drops its own outline */
+.mc-search input { border: 0; outline: 0; background: none; color: var(--text); font-size: .88em; width: 150px; }
+.mc-body { padding: 4px 6px; }
+.mc-empty { padding: 6px 4px; }
+.mc-line { display: grid; grid-template-columns: auto auto 1fr auto; align-items: baseline; column-gap: 8px; padding: 2px 4px; border-radius: 6px; }
+.mc-line:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.mc-line.has-hint { cursor: pointer; }
+.mc-line .t { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.mc-src { font-size: .79em; font-weight: 800; letter-spacing: .06em; padding: 0 6px; border-radius: 5px; text-align: center; min-width: 34px; }
+.src-fc { color: var(--accent-hover); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.src-gcs { color: var(--info-text); background: color-mix(in srgb, var(--info) 13%, transparent); }
+.src-cmd { color: var(--text-dim); background: color-mix(in srgb, var(--text-dim) 13%, transparent); }
+.src-ai { color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 15%, transparent); }
+.mc-text { min-width: 0; white-space: pre-wrap; word-break: break-word; }
+.mc-count { font-style: normal; margin-left: 7px; font-size: .83em; font-weight: 800; padding: 0 6px; border-radius: 999px; background: var(--btn-bg); color: var(--text-dim); border: 1px solid var(--border); }
+.mc-fix { display: inline-flex; align-items: center; gap: 4px; font-size: .875em; font-weight: 700; padding: 1px 8px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); cursor: pointer; opacity: .75; }
+.mc-line:hover .mc-fix { opacity: 1; }
+.mc-hint { grid-column: 3 / 5; font-family: var(--font); font-size: .96em; color: var(--text-dim); padding: 4px 8px 6px; margin-top: 3px; border-left: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 0 6px 6px 0; white-space: normal; }
+.sev-row-0, .sev-row-1, .sev-row-2, .sev-row-3 { background: color-mix(in srgb, var(--crit) 6%, transparent); }
+.mc-new { position: absolute; right: 14px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; font-size: .85em; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 0; background: var(--accent); color: var(--text-inverse); cursor: pointer; box-shadow: var(--shadow-1); animation: pop 200ms ease-out; }
+
+.chip-reserve { font-size: .77em; font-weight: 700; padding: 1px 6px; border-radius: 999px; margin-left: 2px; background: var(--ok-soft); color: var(--ok-text); font-variant-numeric: tabular-nums; }
+.chip-reserve.warn { background: var(--warn-soft); color: var(--warn-text); }
+.chip-reserve.crit { background: var(--crit); color: var(--text-inverse); }
+.sc-backdrop { position: fixed; inset: 0; z-index: 1700; display: grid; place-items: center; background: var(--overlay); }
+.sc-card { width: min(560px, calc(100vw - 32px)); padding: var(--space-4) var(--space-5); border-radius: var(--radius); }
+.sc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+.sc-row { display: flex; align-items: center; gap: 10px; font-size: .96em; color: var(--text-dim); min-width: 0; }
+.sc-row kbd { flex: none; min-width: 30px; text-align: center; font-family: var(--mono); font-size: .88em; font-weight: 700; padding: 3px 7px; border-radius: 7px; color: var(--text); background: var(--btn-bg); border: 1px solid var(--border-strong, var(--border)); box-shadow: 0 1px 0 var(--border-strong); }
+@media (max-width: 560px) { .sc-grid { grid-template-columns: 1fr; } }

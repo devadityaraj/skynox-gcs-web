@@ -1,0 +1,26 @@
+// Firebase initialization reading credentials from .env (VITE_FIREBASE_*).
+import { initializeApp, type FirebaseApp } from 'firebase/app'
+import { getAuth, type Auth } from 'firebase/auth'
+
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+}
+
+export const isFirebaseConfigured = !!(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId)
+
+let app: FirebaseApp | null = null
+let auth: Auth | null = null
+
+export function getFirebaseAuth(): Auth {
+  if (!isFirebaseConfigured) {
+    throw new Error('Firebase configuration is missing. Check your .env file.')
+  }
+  if (!app) app = initializeApp(firebaseConfig)
+  if (!auth) auth = getAuth(app)
+  return auth
+}

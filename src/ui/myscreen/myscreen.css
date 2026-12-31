@@ -1,0 +1,32 @@
+.ms-root { position: absolute; inset: 0; z-index: 45; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: color-mix(in srgb, var(--bg) 82%, transparent); }
+.ms-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; flex-wrap: wrap; }
+/* screen tabs use the shared .tabs (text + 2 px accent underline); only the width cap is local */
+.ms-tabs { max-width: 60vw; }
+/* the Presets… select would inherit .input's width: 100% and push the toolbar onto extra rows */
+.ms-bar > select.input { width: auto; max-width: 240px; }
+.ms-main { flex: 1; display: flex; gap: 8px; min-height: 0; }
+.ms-side { width: 270px; flex: none; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; }
+/* 1366 x 768: two 270 px panels left a ~790 px canvas; 232 px each (the CC rail width) gives ~866 px */
+@media (max-width: 1439px) { .ms-side { width: 232px; padding: 8px; } }
+.ms-canvas { flex: 1; overflow: auto; position: relative; border-radius: var(--radius); }
+.ms-canvas.edit { background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: var(--cell) var(--cell); }
+.ms-tile { position: absolute; border-radius: var(--radius); padding: 6px 9px; display: flex; flex-direction: column; overflow: hidden; transition: left var(--t), top var(--t), width var(--t), height var(--t), box-shadow var(--t); background: var(--widget-bg, var(--panel)); border: 1px solid var(--widget-border, var(--border)); }
+.ms-tile.edit { cursor: grab; user-select: none; }
+.ms-tile.edit:active { cursor: grabbing; }
+.ms-tile.sel { box-shadow: 0 0 0 2px var(--accent); z-index: 2; }
+.ms-title { font-size: .85em; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--widget-title, var(--text-dim)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.ms-content { flex: 1; min-height: 0; position: relative; }
+.ms-resize { position: absolute; right: 2px; bottom: 2px; width: 14px; height: 14px; cursor: nwse-resize; border-right: 3px solid var(--accent); border-bottom: 3px solid var(--accent); border-radius: 0 0 6px 0; }
+.ms-lib-item { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: var(--radius-sm); cursor: grab; border: 1px solid transparent; }
+.ms-lib-item:hover { background: var(--btn-bg-hover); border-color: var(--border); }
+/* shared Empty, compacted for a widget tile (Weather / Kp unavailable) */
+.ms-content .empty { height: 100%; padding: 4px; gap: 4px; }
+.ms-body.stale { opacity: .45; filter: grayscale(.6); transition: opacity .6s, filter .6s; }
+.ms-stale { position: absolute; right: 0; top: -2px; font-size: .75em; font-weight: 600; color: var(--warn-text); letter-spacing: .08em; }
+.ms-pop { animation: mspop 200ms ease-out; display: inline-block; }
+@keyframes mspop { from { transform: scale(.85); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+.ms-slide { animation: msslide 250ms ease-out; }
+@keyframes msslide { from { transform: translateX(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ms-spin { animation: msspin linear infinite; transform-origin: 0 0; }
+@keyframes msspin { to { transform: rotate(360deg); } }
+[data-motion="off"] .ms-tile, [data-motion="off"] .ms-pop, [data-motion="off"] .ms-slide, [data-motion="off"] .ms-spin { animation: none !important; transition: none !important; }

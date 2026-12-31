@@ -1,0 +1,29 @@
+/* Link health cards (Control Center → Telemetry & Links). Bars and sparklines use the base status colours, values the
+   -text shades; a stale card greys out but keeps its values. */
+.lk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: var(--space-3); }
+.lk-card { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+.lk-head { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.lk-icon { display: inline-flex; color: var(--text-dim); }
+
+/* one grid for all metrics so labels, values, bars and sparklines line up; each metric is display: contents */
+.lk-metrics { display: grid; grid-template-columns: minmax(92px, auto) minmax(112px, auto) minmax(48px, 1fr) 84px; align-items: center; gap: 6px var(--space-3); }
+.lk-metric { display: contents; }
+.lk-label { display: inline-flex; align-items: center; gap: 4px; width: fit-content; color: var(--text-dim); white-space: nowrap; cursor: help; }
+.lk-value { text-align: right; white-space: nowrap; }
+.lk-value > b { font-weight: 600; }
+.lk-word { margin-left: 6px; font-weight: 600; }
+.lk-sub { grid-column: 2 / -1; margin-top: -4px; }
+.lk-bar { height: 6px; border-radius: 999px; background: var(--panel-sunk); overflow: hidden; }
+.lk-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.lk-metric.ok .lk-bar > span { background: var(--ok); }
+.lk-metric.warn .lk-bar > span { background: var(--warn); }
+.lk-metric.crit .lk-bar > span { background: var(--crit); }
+.lk-spark { width: 84px; height: 20px; overflow: visible; }
+.lk-spark path { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.lk-metric.ok .lk-spark path { stroke: var(--ok); }
+.lk-metric.warn .lk-spark path { stroke: var(--warn); }
+.lk-metric.crit .lk-spark path { stroke: var(--crit); }
+.lk-foot { gap: var(--space-2) var(--space-5); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+
+.lk-card.stale { background: var(--panel-sunk); }
+.lk-card.stale .lk-metrics, .lk-card.stale .lk-foot { opacity: .5; filter: grayscale(1); transition: opacity var(--t); }

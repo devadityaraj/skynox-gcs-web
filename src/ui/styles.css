@@ -1,0 +1,263 @@
+@import 'maplibre-gl/dist/maplibre-gl.css';
+@import 'uplot/dist/uPlot.min.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: calc(var(--font-size) * var(--text-scale, 1));
+  /* tabular figures everywhere, so live numbers never shift sideways */
+  font-variant-numeric: tabular-nums;
+  /* only Inter 400–700 and JetBrains Mono 400/500 are bundled: heavier mono text renders at 500 instead of a smeared faux bold */
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+/* --t is a whole timing (duration + ease-out curve): use it as `transition: <prop> var(--t)` */
+:root { --t: calc(180ms / var(--anim-speed, 1)) var(--ease, ease-out); }
+:root[data-motion='off'] *, :root[data-motion='off'] *::before, :root[data-motion='off'] *::after { transition: none !important; animation: none !important; }
+/* the system "reduce motion" setting is honoured even when the app's own setting is left on */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; } }
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); color: inherit; }
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-faint); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-track { background: transparent; }
+input, select, textarea, button { font: inherit; color: inherit; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* icons: one set (lucide), 1.5 stroke; 16 px in controls, 18 px in navigation; the explicit size= on each icon is the fallback elsewhere */
+.lucide { stroke-width: 1.5; flex: none; }
+.btn > .lucide, .tabs .lucide { width: 16px; height: 16px; }
+.badge > .lucide { width: 12px; height: 12px; }
+.cc-nav-item > .lucide { width: 18px; height: 18px; }
+/* text-secondary by default inside secondary buttons (zero specificity, so .ok/.crit or a color prop still win); active controls are accent */
+:where(.btn:not(.primary, .danger, .active)) > .lucide { color: var(--text-dim); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.dim { color: var(--text-dim); }
+/* muted (~3:1): only for non-essential text (timestamps, placeholders, disabled); anything that must be read uses .dim */
+/* text must meet AA (4.5:1): --text-faint is 3.1:1 on panel, so it stays for placeholders, disabled controls, icons
+   and graph strokes (non-text, 3:1); "faint" text uses the dim shade (5.4–6:1) */
+.faint { color: var(--text-dim); }
+/* status text uses the darker -text shade of each status colour (AA on white and bg); fills and icons-only use the base colour */
+.ok { color: var(--ok-text); } .warn { color: var(--warn-text); } .crit { color: var(--crit-text); } .info { color: var(--info-text); } .accent { color: var(--accent); }
+.row { display: flex; align-items: center; gap: var(--space-2); }
+.col { display: flex; flex-direction: column; gap: var(--space-2); }
+.wrap { flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+.between { justify-content: space-between; }
+.center { justify-content: center; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
+.scroll { overflow: auto; }
+.nowrap { white-space: nowrap; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.small { font-size: .92em; }
+.tiny { font-size: .85em; }
+.big { font-size: 1.23em; }
+.bold { font-weight: 600; }
+.upper { text-transform: uppercase; letter-spacing: .06em; }
+.hidden { display: none !important; }
+/* the hidden attribute must win over display classes (.col, .row…), e.g. inactive tab panels */
+[hidden] { display: none !important; }
+.sep { height: 1px; background: var(--border); margin: var(--space-2) 0; }
+
+/* ---------- typography (docs/UI_DESIGN_SYSTEM.md §3): em of the base size, so the Text size setting scales it all ---------- */
+.t-page { font-size: 1.54em; line-height: 1.4; font-weight: 600; }
+.t-section { font-size: 1.15em; line-height: 1.47; font-weight: 600; }
+.t-card { font-size: 1em; line-height: 1.38; font-weight: 600; }
+.t-body { font-size: 1em; line-height: 1.54; font-weight: 400; }
+.t-small { font-size: .92em; line-height: 1.42; color: var(--text-dim); }
+.t-table { font-size: .96em; line-height: 1.44; }
+.t-value { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 1.23em; line-height: 1.1; font-weight: 600; }
+.t-value.lg { font-size: 2.15em; }
+.t-unit { font-family: var(--font); font-size: .85em; font-weight: 500; color: var(--text-dim); margin-left: .25em; }
+/* technical label */
+.label { color: var(--text-dim); font-size: .85em; line-height: 1.27; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+
+/* ---------- surfaces: level 0 = 1px border + --shadow-card (cards), level 1 = --shadow-1 (floating) ---------- */
+.glass {
+  background: var(--panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+.card {
+  background: var(--panel);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-4);
+  transition: border-color var(--t);
+}
+.card.tilt:hover { border-color: var(--border-strong); }
+.card h3, .section-title { margin: 0 0 var(--space-3); font-size: 1em; line-height: 1.38; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: var(--space-2); }
+.section-title .sub { font-weight: 400; color: var(--text-dim); font-size: .92em; }
+
+/* ---------- buttons: secondary (default) / primary / ghost / danger; 32px (sm 28, xs 24, lg 40) ---------- */
+.btn {
+  --b: var(--btn-bg);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: var(--space-1) var(--space-3); min-height: 32px;
+  background: var(--b);
+  color: var(--btn-text);
+  border: var(--border-width) solid var(--btn-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer; white-space: nowrap; font-weight: 500; line-height: 1.2;
+  transition: background var(--t), border-color var(--t), color var(--t);
+  position: relative;
+}
+.btn:hover:not(:disabled) { --b: var(--btn-bg-hover); }
+.btn:active:not(:disabled) { --b: var(--panel-sunk); }
+.btn:disabled { opacity: .42; cursor: not-allowed; filter: saturate(.4); }
+.btn.primary { --b: var(--btn-primary); color: var(--text-inverse); border-color: transparent; }
+.btn.primary:hover:not(:disabled) { --b: var(--accent-hover); }
+.btn.primary:active:not(:disabled) { --b: color-mix(in srgb, var(--accent-hover) 85%, var(--text)); }
+/* danger is an outline; the filled form (.solid) is only for a confirmation's confirm button and emergency controls (e-stop, force disarm, parachute, motor-test stop) */
+.btn.danger { color: var(--crit-text); border-color: var(--crit); }
+.btn.danger:hover:not(:disabled) { --b: var(--crit-soft); }
+.btn.danger:active:not(:disabled) { --b: color-mix(in srgb, var(--crit) 16%, var(--panel)); }
+.btn.danger.solid { --b: var(--btn-danger); color: var(--text-inverse); border-color: transparent; }
+.btn.danger.solid:hover:not(:disabled) { --b: color-mix(in srgb, var(--btn-danger) 85%, var(--text)); }
+.btn.danger.solid:active:not(:disabled) { --b: color-mix(in srgb, var(--btn-danger) 75%, var(--text)); }
+.btn.ghost { --b: transparent; border-color: transparent; color: var(--text-dim); }
+.btn.ghost:hover:not(:disabled) { --b: var(--panel-sunk); color: var(--text); }
+.btn.sm { padding: 2px 10px; min-height: 28px; font-size: .92em; }
+.btn.xs { padding: 1px 8px; min-height: 24px; font-size: .85em; }
+.btn.lg { padding: var(--space-2) var(--space-4); min-height: 40px; font-size: 1.08em; }
+.btn.icon { padding: 0; width: 32px; }
+.btn.icon.sm { width: 28px; }
+.btn.icon.xs { width: 24px; }
+.btn.icon.lg { width: 40px; }
+.btn.active { --b: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+/* busy: the label goes transparent (keeps the width) and a spinner sits on top */
+.btn.busy { color: transparent !important; pointer-events: none; }
+.btn.busy::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+.btn.primary.busy:not(:disabled)::after, .btn.danger.solid.busy:not(:disabled)::after { border-color: color-mix(in srgb, var(--text-inverse) 45%, transparent); border-top-color: var(--text-inverse); }
+/* lucide "check" as a mask, so the done mark is the same icon set as everything else */
+.btn.done::before { content: ''; position: absolute; right: 4px; top: 3px; width: 10px; height: 10px; background: var(--ok-text); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; animation: pop 200ms ease-out; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-4px); } 40%,80% { transform: translateX(4px); } }
+.pulse { animation: pulse 1.2s ease-in-out infinite; }
+
+/* hold-to-confirm: a crit fill grows while held */
+.hold { overflow: hidden; }
+.hold .fill { position: absolute; inset: 0; background: color-mix(in srgb, var(--crit) 24%, transparent); transform-origin: left; transform: scaleX(0); pointer-events: none; }
+/* on a filled red emergency button the progress is a light band growing across it */
+.hold.solid .fill { background: color-mix(in srgb, var(--text-inverse) 38%, transparent); }
+
+/* ---------- inputs: 32px (sm 28), focus = 2px accent ring, error = crit border ---------- */
+.input, select.input, textarea.input {
+  background: var(--input-bg); border: var(--border-width) solid var(--input-border); border-radius: var(--radius-sm);
+  padding: 5px 10px; min-height: 32px; outline: none; transition: border-color var(--t), box-shadow var(--t); width: 100%; user-select: text;
+}
+.input::placeholder { color: var(--text-faint); }
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.input.sm { min-height: 28px; padding: 3px 8px; }
+.input.invalid, .input[aria-invalid='true'] { border-color: var(--crit); }
+.input.invalid:focus, .input[aria-invalid='true']:focus { box-shadow: 0 0 0 1px var(--crit); }
+.input:disabled { background: var(--panel-sunk); color: var(--text-faint); cursor: not-allowed; }
+select.input { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--text-dim) 50%), linear-gradient(135deg, var(--text-dim) 50%, transparent 50%); background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 26px; }
+select.input option { background: var(--panel); color: var(--text); }
+/* .input.sm's padding would otherwise drop the chevron's room and let it overlap the text */
+select.input.sm { padding-right: 26px; }
+textarea.input { min-height: 80px; resize: vertical; font-family: var(--mono); }
+.field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.field > span { color: var(--text-dim); font-size: .92em; font-weight: 500; }
+.field-error { color: var(--crit-text); font-size: .92em; }
+input[type=range] { accent-color: var(--accent); width: 100%; }
+/* in a flex row a slider shares the space instead of crushing its label */
+.row > input[type=range] { width: auto; flex: 1 1 140px; min-width: 90px; }
+input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+.toggle { position: relative; width: 32px; height: 18px; border-radius: 999px; background: var(--border-strong); cursor: pointer; transition: background var(--t); flex: none; }
+.toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--panel); transition: transform var(--t); }
+.toggle.on { background: var(--accent); }
+.toggle.on::after { transform: translateX(14px); }
+
+/* ---------- badges / status pills ---------- */
+.badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 1px 6px; border-radius: var(--radius-sm); font-size: .85em; line-height: 1.4; font-weight: 600; background: var(--panel-sunk); color: var(--text-dim); white-space: nowrap; }
+.badge.ok { color: var(--ok-text); background: var(--ok-soft); }
+.badge.warn { color: var(--warn-text); background: var(--warn-soft); }
+.badge.crit { color: var(--crit-text); background: var(--crit-soft); }
+.badge.info { color: var(--accent-hover); background: var(--accent-soft); }
+/* RollingNumber trend: data-dir (set per update, no re-render) shows the rising or falling icon */
+.trend { display: inline-flex; margin-left: 3px; vertical-align: middle; }
+.trend > svg { display: none; }
+.trend[data-dir='up'] > svg:first-child, .trend[data-dir='down'] > svg:last-child { display: inline; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; flex: none; }
+.dot.live { animation: pulse 1.6s ease-in-out infinite; }
+
+/* ---------- tables (.tbl, .table): sunk sticky header, 36px rows, hairlines; numbers in .num cells ---------- */
+table.tbl, table.table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.tbl th, .table th { text-align: left; color: var(--text-dim); font-weight: 600; font-size: .85em; text-transform: uppercase; letter-spacing: .06em; padding: var(--space-2); border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--panel-sunk); z-index: 1; }
+.tbl td, .table td { height: 36px; padding: var(--space-1) var(--space-2); font-size: .96em; border-bottom: 1px solid var(--border); vertical-align: middle; transition: background var(--t); }
+.tbl tr:hover td, .table tr:hover td { background: var(--bg); }
+.tbl tr.sel td, .table tr.sel td { background: var(--accent-soft); }
+tr[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; } /* inset: not clipped by the table */
+.tbl tr.mod td:first-child, .table tr.mod td:first-child { box-shadow: 3px 0 0 var(--warn) inset; }
+.tbl .num, .table .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- tabs: the one sub-navigation style (text + 2px accent underline) ---------- */
+.tabs { display: flex; gap: var(--space-4); border-bottom: 1px solid var(--border); width: max-content; max-width: 100%; overflow-x: auto; }
+.tabs button { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; border-bottom: 2px solid transparent; padding: 6px 2px; color: var(--text-dim); cursor: pointer; font-weight: 500; white-space: nowrap; transition: color var(--t), border-color var(--t); }
+.tabs button:hover { color: var(--text); }
+.tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+
+/* ---------- progress, skeleton, empty / error states, telemetry tile ---------- */
+.progress { height: 6px; border-radius: 999px; background: var(--panel-sunk); overflow: hidden; }
+.progress > div { height: 100%; background: var(--accent); border-radius: 999px; transition: width 250ms ease-out; }
+.progress.indet > div { width: 40% !important; animation: indet 1.2s ease-in-out infinite; }
+@keyframes indet { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+/* skeleton: a soft light band sweeping across (transform only, so it runs on the compositor); a still bar without motion */
+.skeleton { position: relative; overflow: hidden; background: var(--panel-sunk); border-radius: var(--radius-sm); }
+.skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--panel) 55%, transparent), transparent); animation: shimmer 1.4s ease-in-out infinite; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+.empty { display: flex; flex-direction: column; gap: var(--space-2); align-items: center; justify-content: center; padding: var(--space-6) var(--space-5); text-align: center; color: var(--text-dim); }
+.empty > .bold { color: var(--text); }
+.empty-icon { display: grid; color: var(--text-faint); }
+.error-state { display: flex; align-items: flex-start; gap: var(--space-3); border-left: 3px solid var(--crit); }
+.tile { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.tile-value { display: flex; align-items: center; gap: var(--space-1); font-size: 1.23em; line-height: 1.1; font-weight: 600; font-family: var(--mono); }
+.tile-unit { font-family: var(--font); font-size: .7em; font-weight: 500; color: var(--text-dim); } /* ~0.85x base */
+
+/* ---------- modal (rendered in a portal on body; see components/ui.tsx) ---------- */
+.backdrop { position: fixed; inset: 0; background: var(--overlay); z-index: 900; display: grid; place-items: center; }
+.modal { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-1); max-height: 92vh; display: flex; flex-direction: column; }
+.modal-head { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: var(--space-3); }
+.modal-head h2 { margin: 0; font-size: 1.54em; line-height: 1.4; font-weight: 600; }
+.modal-body { padding: var(--space-4) var(--space-5); overflow: auto; }
+.modal-foot { padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); display: flex; gap: var(--space-2); justify-content: flex-end; }
+
+/* ---------- tooltip: white, level 1, 400 ms delay ---------- */
+[data-tip] { position: relative; }
+[data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); font: 400 calc(var(--font-size) * var(--text-scale, 1) * .92)/1.4 var(--font); text-transform: none; letter-spacing: normal; white-space: pre; max-width: 320px; z-index: 2000; pointer-events: none; box-shadow: var(--shadow-1); animation: tipin 120ms ease-out 400ms both; }
+@keyframes tipin { from { opacity: 0; } to { opacity: 1; } }
+[data-tip-pos='right']:hover::after, [data-tip-pos='right']:focus-visible::after { left: calc(100% + 10px); bottom: auto; top: 50%; transform: translateY(-50%); }
+[data-tip-pos='bottom']:hover::after, [data-tip-pos='bottom']:focus-visible::after { bottom: auto; top: calc(100% + 8px); }
+[data-tip-pos='left']:hover::after, [data-tip-pos='left']:focus-visible::after { left: auto; right: calc(100% + 10px); bottom: auto; top: 50%; transform: translateY(-50%); }
+
+/* ---------- maplibre overrides ---------- */
+.maplibregl-ctrl-group { background: var(--panel-strong) !important; border: 1px solid var(--border) !important; border-radius: var(--radius) !important; box-shadow: var(--shadow-1) !important; }
+.maplibregl-ctrl button:not(:disabled):hover, .maplibregl-ctrl button:not(:disabled):active { background-color: var(--panel-sunk); }
+.maplibregl-ctrl-group button + button { border-top-color: var(--border) !important; }
+.maplibregl-ctrl-scale { background: var(--panel) !important; color: var(--text) !important; border-color: var(--text-dim) !important; }
+.maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--panel) 70%, transparent) !important; color: var(--text-dim) !important; font-size: .85em; }
+.maplibregl-ctrl-attrib a { color: var(--text-dim) !important; }
+.maplibregl-popup-content { background: var(--panel-strong) !important; color: var(--text); border: 1px solid var(--border); border-radius: var(--radius) !important; padding: var(--space-2) !important; box-shadow: var(--shadow-1) !important; }
+.maplibregl-popup-tip { border-top-color: var(--panel-strong) !important; border-bottom-color: var(--panel-strong) !important; }
+/* Night: MapLibre's control icons are dark SVG data URIs; invert them so they read on the dark control panels
+   (hue-rotate turns the inverted hues back, so the compass north needle stays red) */
+:root[data-theme='night'] .maplibregl-ctrl button .maplibregl-ctrl-icon, :root[data-theme='night'] .maplibregl-ctrl-attrib-button { filter: invert(0.88) hue-rotate(180deg); }
+
+/* uPlot */
+.uplot, .u-legend { font-family: var(--font) !important; color: var(--text-dim); }
+.u-legend { font-size: .85em; }
+.u-select { background: color-mix(in srgb, var(--accent) 12%, transparent); }
